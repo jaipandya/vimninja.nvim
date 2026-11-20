@@ -1,0 +1,231 @@
+*vimninja.txt*  A coach that shows you a faster way, now and then
+
+                                  VimNinja
+
+VimNinja watches how you edit. When it spots a slower way of doing something
+(j pressed eight times, $ then a, the same change typed twice), it shows the
+faster way in a small window, with the lesson on vimninja.com that teaches it.
+
+It never maps, blocks or changes a key you press, and it makes no network
+request unless you connect an account (|vimninja-account|).
+
+==============================================================================
+CONTENTS                                                   *vimninja-contents*
+
+  1. Setup ............................................ |vimninja-setup|
+  2. Commands ......................................... |vimninja-commands|
+  2b. Practice ........................................ |vimninja-practice|
+  3. How tips come .................................... |vimninja-tips|
+  4. Habits ........................................... |vimninja-habits|
+  5. Options .......................................... |vimninja-options|
+  6. Statusline ....................................... |vimninja-statusline|
+  7. Privacy .......................................... |vimninja-privacy|
+  8. With other plugins ............................... |vimninja-plugins|
+  9. Your account (optional) .......................... |vimninja-account|
+  10. License ......................................... |vimninja-license|
+
+==============================================================================
+1. Setup                                                      *vimninja-setup*
+
+Neovim 0.10 or newer. With lazy.nvim: >lua
+
+    { "vimninja/vimninja.nvim", event = "VeryLazy", opts = {} }
+<
+Without a plugin manager's `opts`, VimNinja starts with the defaults once
+Neovim has started. To start it yourself instead, set
+`vim.g.vimninja_autostart = false` and call `require("vimninja").setup({})`.
+
+Check it with |:checkhealth| vimninja.
+
+==============================================================================
+2. Commands                                                *vimninja-commands*
+
+                                                                   *:VimNinja*
+:VimNinja           The coach at a glance: is it watching, the last tip,
+                    this week. Keys: t last tip, h habits, p pause or
+                    resume, w open vimninja.com, q close.
+
+:VimNinja tip       The last tip: what to try, why, and its lesson.
+                    Keys: o open the lesson in your browser, g got it (the
+                    tip won't show again; the habit is still counted),
+                    x stop watching for this habit, r add its command to
+                    your daily review (|vimninja-account|), q close.
+
+:VimNinja habits    What VimNinja spotted over the last 7 days, most often
+                    first, each with the faster way. On a row: o or <CR>
+                    open its lesson, g turn its tip on or off, x watch for
+                    it or not, r add its command to your review.
+
+:VimNinja connect   Connect your vimninja.com account (|vimninja-account|).
+:VimNinja disconnect
+                    Disconnect it: the token stops working and is deleted.
+:VimNinja pause     Stop watching until :VimNinja resume or the next start.
+:VimNinja resume    Watch again.
+
+The keys above work only inside VimNinja's own windows.
+
+==============================================================================
+2b. Practice                                                *vimninja-practice*
+
+Practise in your own Neovim, with your own config, on the course's free
+content. Every goal here has been played in real Neovim and ends on its
+target, so par is always reachable.
+
+:VimNinja today     The Daily 5: five goals on the commands that are fading,
+                    scheduled as vimninja.com schedules them. Before anything
+                    is learned, a first round on words, f/t and A/I.
+:VimNinja practice  Pick a drill: five goals on real code, a new set each time.
+:VimNinja learn     Pick a free lesson (Foundations, The Vim Way): its
+                    exercises, eight goals at a time, going on where you left.
+:VimNinja golf      Today's golf hole, the same one as on vimninja.com.
+
+A round opens in a tab of its own. A move goal highlights the spot to reach;
+an edit goal shows the target beside it in diff mode, so Neovim's diff shows
+what's left to change. The winbar says the goal, your keys and par. Every key
+you type counts, except the last Esc of an edit and an Esc in Normal mode with
+nothing pending. When it matches, the next goal loads. At the end a result
+card shows keys against par, stars, and the course's route where you went
+over: a again, n next, o the lesson on vimninja.com, q close.
+
+:VimNinja keys      Your keys: the Vim keys your config gave another job (in
+                    LazyVim: s and S are Flash, H and L switch buffers, Ctrl-h
+                    j l move between windows…), each with what it does in Vim,
+                    read from your config as it is. p plays a short round on
+                    the new ones worth practising that your config has: flash's
+                    jump, surround (gsa, sa or ys), and gcc.
+
+:VimNinja skip      Skip the goal in front.
+:VimNinja stop      Stop the round (closing its tab does too). What's done
+                    counts.
+
+Connected (|vimninja-account|), the Daily 5's and drills' results go to your
+review on vimninja.com too. Golf scores stay on this computer: the leaderboard
+takes only runs vimninja.com can replay itself.
+
+==============================================================================
+3. How tips come                                               *vimninja-tips*
+
+VimNinja looks at what you did when you pause (0.6 seconds), and a pause of
+two seconds starts afresh: a habit is what you do in one go.
+
+A tip shows when:
+  - one hasn't shown for 10 minutes (|vimninja-options| interval),
+  - this tip hasn't shown today,
+  - you haven't said "got it" to it,
+  - the keys it suggests work in your config. If a plugin gave a key another
+    job (flash.nvim's s and S jump), VimNinja doesn't suggest it: `cl -> s`
+    is never shown there, and `dd then o` suggests `cc` but not `S`.
+
+The tip shows in a small window at the bottom right for 8 seconds, and takes
+no focus: keep typing. If you use a notification plugin (nvim-notify, noice,
+snacks), the tip goes through it instead. :VimNinja tip shows it again.
+
+Habits are spotted in buffers you edit. File trees, pickers, help, terminals
+and the command line are left alone, and so are keys a macro, `.` or a
+mapping plays back, and text you paste.
+
+==============================================================================
+4. Habits                                                    *vimninja-habits*
+
+Id                 You did                       Try
+arrows             arrow keys, three in a row    h j k l
+mash-jk            j or k five times or more     8j, or } {
+mash-hl            h or l four times or more     w e b, f{char}
+mash-x             x three times or more         dw de dt{char}
+insert-backspace   Backspace four times          Ctrl-w, or ciw
+dollar-a           $ then a                      A
+caret-i            ^ (or 0) then i               I
+c-dollar           c$                            C
+d-dollar           d$                            D
+ko                 k then o                      O
+dd-o               dd then o                     cc (or S)
+cl                 cl                            s
+visual-word        select a word, then d c y     diw ciw yiw
+esc-i-hop          Esc, step right, i            a
+use-dot            the same change, again        .
+
+Turn one off for good with `rules = { ["mash-jk"] = false }`, or with x in
+:VimNinja habits.
+
+==============================================================================
+5. Options                                                  *vimninja-options*
+
+Defaults: >lua
+
+    require("vimninja").setup({
+      coach = true,      -- watch and suggest
+      interval = 600,    -- seconds between two tips, at the least
+      ui = "auto",       -- "auto", "float" or "notify"
+      hint_ms = 8000,    -- how long the small window stays
+      pause_ms = 600,    -- how long a pause before VimNinja looks
+      rules = {},        -- { ["mash-jk"] = false } turns a habit off
+      remind = false,    -- a notice when Neovim starts if today's review waits
+    })
+<
+==============================================================================
+6. Statusline                                             *vimninja-statusline*
+
+`require("vimninja").status()` is the tip showing right now, or "".
+`require("vimninja").today()` is today's review while it waits ("◆ Daily 5",
+"◆ 3 fading"), or "" once it's done. For lualine: >lua
+
+    lualine_x = {
+      function() return require("vimninja").status() end,
+      function() return require("vimninja").today() end,
+    }
+<
+==============================================================================
+7. Privacy                                                   *vimninja-privacy*
+
+Until you connect an account, VimNinja makes no network request. A lesson link
+opens in your browser only when you press o. Connected, it talks to
+vimninja.com only when you connect, disconnect, add a command to your review,
+or finish a practice round, and sends only those commands and how each went
+(your review's cards). Never a file, never what you type.
+
+What you type stays in memory for a few seconds and is never written. Saved
+in stdpath("state")/vimninja/state.json: how often each habit was seen per
+day (two months), your choices per tip, the last tip as shown (like
+"7j  or  }"), and your practice: the review's cards, the lessons you've done
+and your golf scores. Typed text appears in no tip: the change in a `use-dot`
+tip reads `A…<Esc>`.
+
+==============================================================================
+8. With other plugins                                        *vimninja-plugins*
+
+hardtime.nvim  When it is running, it hints at (or blocks) arrows, repeated
+               h j k l, $a, ^i, c$, d$ and li itself. VimNinja then counts
+               those for :VimNinja habits and leaves the tip to hardtime.
+which-key      Its triggers and the keys it plays back are counted once.
+flash.nvim     s and S are flash's: their search keys are not habits, and
+               no tip suggests them. f t F T ; , still count as Vim's.
+LazyVim        j and k with LazyVim's wrapped-line mapping still count.
+VSCode Neovim  Inside VS Code, VimNinja watches VSCode Neovim's file buffers
+               and sends its tips to VS Code: to VimNinja for VS Code's status
+               bar, or as a VS Code notification without it.
+
+==============================================================================
+9. Your account (optional)                                  *vimninja-account*
+
+Connect a vimninja.com account and a tip can do more than inform: r (in
+:VimNinja tip or :VimNinja habits) puts the command it suggests into your
+daily review on vimninja.com and in the browser extension, due now, so the
+habit gets practised. Only tips whose command has a drill in the review offer
+it: h j k l, w b e f, A, I and the dot command.
+
+:VimNinja connect shows a code and opens vimninja.com/connect in your browser.
+Check it shows the same code and press Connect there, signed in; Neovim
+finishes on its own. Connecting needs curl.
+
+The token is kept in stdpath("data")/vimninja/account.json, readable by you
+only, and goes only to vimninja.com. :VimNinja disconnect (or Disconnect on
+your account page) ends it.
+
+==============================================================================
+10. License                                                 *vimninja-license*
+
+The plugin's code is MIT (LICENSE). The course content in data/ (the lessons'
+exercises, drills and golf holes) is VimNinja's, all rights reserved: it comes
+with the plugin to be used with it, not to be reused elsewhere (data/LICENSE).
+
+ vim:tw=78:ts=8:ft=help:norl:

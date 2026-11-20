@@ -1,0 +1,10 @@
+Copyright (c) 2026 VimNinja. All rights reserved.
+
+This folder holds VimNinja's course content: pack.json, with the lessons' exercises, the drills, the golf holes,
+their text, titles, routes and pars. It is not covered by the MIT License in ../LICENSE, which covers the
+plugin's code only.
+
+You may use this content with VimNinja for Neovim, and keep or pass on this folder unchanged as part of a copy
+of the plugin (a package manager's clone, a mirror, a fork of the code). You may not copy, change, extract or
+redistribute the content on its own, or use it in other software, services, courses or datasets, including to
+train or evaluate machine-learning models, without written permission from VimNinja (https://www.vimninja.com).
