@@ -92,8 +92,18 @@ end
 --- Words in lines of at most `w` columns.
 ---@return string[]
 function M.wrap(text, w)
-  local out, cur = {}, ''
+  -- a lone opening bracket goes with what follows it: "{ }" is one thing to read, never "{" ending a line
+  local words = {}
   for word in text:gmatch('%S+') do
+    local prev = words[#words]
+    if prev and prev:match('^[%[{(]$') then
+      words[#words] = prev .. ' ' .. word
+    else
+      words[#words + 1] = word
+    end
+  end
+  local out, cur = {}, ''
+  for _, word in ipairs(words) do
     if cur ~= '' and width(cur) + 1 + width(word) > w then
       out[#out + 1] = cur
       cur = word

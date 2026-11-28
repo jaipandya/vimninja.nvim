@@ -8,10 +8,11 @@ It notices the slow way you do something, and once you pause, shows you the fast
 [![Tests](https://github.com/jaipandya/vimninja.nvim/actions/workflows/test.yml/badge.svg)](https://github.com/jaipandya/vimninja.nvim/actions/workflows/test.yml)
 ![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)
 ![Plain Lua, no dependencies](https://img.shields.io/badge/Lua-no%20dependencies-2C2D72?logo=lua&logoColor=white)
+[![LuaRocks](https://img.shields.io/luarocks/v/jaipandya/vimninja.nvim?logo=lua&color=2C2D72)](https://luarocks.org/modules/jaipandya/vimninja.nvim)
 
 [Install](#install) · [What it does](#what-it-does) · [Commands](#commands) · [Options](#options) · [Privacy](#privacy) · [vimninja.com](https://www.vimninja.com/neovim)
 
-<img src=".github/assets/hero.webp" alt="LazyVim editing a Lua file. After j was pressed six times, a small VimNinja window at the top right says: j × 6 → 6j or }. A count jumps straight there, and { } jump a paragraph." width="820">
+<img src="https://raw.githubusercontent.com/jaipandya/vimninja.nvim/main/.github/assets/demo.gif" alt="VimNinja in LazyVim, in three steps. The coach: after j is pressed six times and a pause, a small window says j × 6 → 6j or }, a count jumps straight there. Daily review: :VimNinja today opens five goals on real code in a tab, the keys counted against par, the target beside you in a diff split, then a card with three stars for each goal. Your week: :VimNinja shows the habits it spotted, what is fading and the next lesson." width="820">
 
 </div>
 

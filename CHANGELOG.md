@@ -2,6 +2,12 @@
 
 All notable changes to VimNinja for Neovim. Versions follow [SemVer](https://semver.org).
 
+## 1.0.2 (2026-11-28)
+
+- The result card says "1 key", not "1 keys".
+- A tip wrapped to fit your notifier keeps `{ }` together: a line no longer ends on a lone `{`.
+- The README opens with a demo: the coach, today's review and your week, recorded in LazyVim.
+
 ## 1.0.1 (2026-11-28)
 
 - **Neovim 0.12:** tips show in their small window again. VimNinja took 0.12's own `vim.notify` for a notification

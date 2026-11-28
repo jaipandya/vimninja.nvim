@@ -132,6 +132,8 @@ end
 
 -- ── the result card ──────────────────────────────────────────────────────────────────────────────────────────────
 
+local function n_keys(n) return n == 1 and '1 key' or (n .. ' keys') end
+
 local function result_card(title, results, opts)
   local ui = require('vimninja.ui')
   local played, stars, keys, par = 0, 0, 0, 0
@@ -149,7 +151,8 @@ local function result_card(title, results, opts)
       { ' ' .. ui.ICON .. ' ', 'VimNinjaIcon' },
       { title, 'VimNinjaTitle' },
       {
-        played > 0 and ('   %d of %d done · %d keys, par %d'):format(played, #results, keys, par) or '   nothing done',
+        played > 0 and ('   %d of %d done · %s, par %d'):format(played, #results, n_keys(keys), par)
+          or '   nothing done',
         'VimNinjaMuted',
       },
     },
@@ -168,7 +171,7 @@ local function result_card(title, results, opts)
           ('%s%s'):format(string.rep('★', r.stars), string.rep('☆', 3 - r.stars)),
           r.stars == 3 and 'VimNinjaOk' or 'VimNinjaCount',
         },
-        { ('  %d keys, par %d'):format(r.keys, r.goal.par) },
+        { ('  %s, par %d'):format(n_keys(r.keys), r.goal.par) },
       })
       -- over par: the route the course takes
       if r.keys > r.goal.par then

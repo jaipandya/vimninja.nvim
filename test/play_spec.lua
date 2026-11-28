@@ -128,6 +128,14 @@ t.it('more keys than par: fewer stars, and the card shows the course’s route',
   t.eq(1, results[1].stars)
 end)
 
+t.it('the result card says 1 key, not 1 keys', function()
+  local g = { kind = 'move', keys = '$', par = 1 }
+  practice.card('Test', { { keys = 1, par = 1, stars = 3, skipped = false, goal = g } }, {})
+  local s = table.concat(card_lines or {}, '\n')
+  t.truthy(s:find('1 key, par 1', 1, true), s)
+  t.eq(nil, s:find('1 keys', 1, true))
+end)
+
 t.it('u can’t undo into the previous goal; a prelude sets the goal up uncounted', function()
   play.start({
     title = 'Test',

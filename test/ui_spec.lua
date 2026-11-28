@@ -87,6 +87,16 @@ t.it('fits a narrow terminal', function()
   t.truthy(cfg.width <= 40 - 4, 'width ' .. cfg.width)
 end)
 
+t.it('wrapping never leaves an opening bracket alone at a line’s end ({ } stay together)', function()
+  local why = 'A count jumps straight there, and { } jump a paragraph.'
+  for w = 20, 60 do
+    for _, l in ipairs(ui.wrap(why, w)) do
+      t.truthy(not l:find('[%[{(]$'), ('at %d columns: %q'):format(w, l))
+    end
+    t.eq(why, table.concat(ui.wrap(why, w), ' '), 'every word, in order')
+  end
+end)
+
 t.it('in a narrow terminal a notification’s lines fit the notifier (40% of the screen)', function()
   local got
   local real, cols = vim.notify, vim.o.columns
