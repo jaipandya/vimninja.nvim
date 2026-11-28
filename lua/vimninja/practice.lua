@@ -18,9 +18,7 @@ local M = {}
 local FIRST_ROUND = { 'words', 'find', 'insert' }
 local DAY_MS = 86400000
 
-local function notify(msg, level)
-  vim.notify(msg, level or vim.log.levels.INFO, { title = 'VimNinja' })
-end
+local function notify(msg, level) vim.notify(msg, level or vim.log.levels.INFO, { title = 'VimNinja' }) end
 
 local function practice()
   store.data.practice = store.data.practice or { cards = {}, lessons = {}, golf = {} }
@@ -42,13 +40,18 @@ function M.plan(now_ms)
   local cards = practice().cards
   local eligible = {}
   for _, x in ipairs(d.drills) do
-    for _, c in ipairs(x.commands) do eligible[c] = true end
+    for _, c in ipairs(x.commands) do
+      eligible[c] = true
+    end
   end
   local due, rest = {}, {}
   for c, card in pairs(cards) do
     if eligible[c] and type(card) == 'table' then
-      if (card.due or 0) <= now_ms then due[#due + 1] = { c, card.due or 0 }
-      else rest[#rest + 1] = { c, fsrs.retrievability(card.stability or 1, (now_ms - (card.last or now_ms)) / DAY_MS) } end
+      if (card.due or 0) <= now_ms then
+        due[#due + 1] = { c, card.due or 0 }
+      else
+        rest[#rest + 1] = { c, fsrs.retrievability(card.stability or 1, (now_ms - (card.last or now_ms)) / DAY_MS) }
+      end
     end
   end
   table.sort(due, function(a, b) return a[2] < b[2] end)
@@ -64,7 +67,9 @@ function M.plan(now_ms)
   if reason == 'new' then return { drills = FIRST_ROUND, commands = {}, reason = 'new' } end
   -- the fewest drills that cover the most of today's commands (three at most)
   local left = {}
-  for _, c in ipairs(commands) do left[c] = true end
+  for _, c in ipairs(commands) do
+    left[c] = true
+  end
   local picked = {}
   while next(left) and #picked < 3 do
     local best, bestn = nil, 0
@@ -74,12 +79,16 @@ function M.plan(now_ms)
         for _, c in ipairs(x.commands) do
           if left[c] then n = n + 1 end
         end
-        if n > bestn then best, bestn = x, n end
+        if n > bestn then
+          best, bestn = x, n
+        end
       end
     end
     if not best then break end
     picked[#picked + 1] = best.id
-    for _, c in ipairs(best.commands) do left[c] = nil end
+    for _, c in ipairs(best.commands) do
+      left[c] = nil
+    end
   end
   return { drills = #picked > 0 and picked or FIRST_ROUND, commands = commands, reason = reason }
 end
@@ -93,9 +102,7 @@ function M.due_count(now_ms)
   return n
 end
 
-function M.done_today()
-  return practice().daily == store.today()
-end
+function M.done_today() return practice().daily == store.today() end
 
 --- Grade each drill's commands by how the round went (the site's rule: at par is good, near it hard, far off again).
 local function grade(results)
@@ -138,20 +145,35 @@ local function result_card(title, results, opts)
   end
   local lines = {
     { { '' } },
-    { { ' ' .. ui.ICON .. ' ', 'VimNinjaIcon' }, { title, 'VimNinjaTitle' }, { played > 0 and ('   %d of %d done · %d keys, par %d'):format(played, #results, keys, par) or '   nothing done', 'VimNinjaMuted' } },
+    {
+      { ' ' .. ui.ICON .. ' ', 'VimNinjaIcon' },
+      { title, 'VimNinjaTitle' },
+      {
+        played > 0 and ('   %d of %d done · %d keys, par %d'):format(played, #results, keys, par) or '   nothing done',
+        'VimNinjaMuted',
+      },
+    },
     { { '' } },
   }
   for i, r in ipairs(results) do
     local row = { { (' %2d  '):format(i), 'VimNinjaMuted' } }
     if r.skipped then
-      vim.list_extend(row, { { 'skipped', 'VimNinjaMuted' }, { '    the route: ', 'VimNinjaMuted' }, { r.goal.keys, 'VimNinjaKeys' } })
+      vim.list_extend(
+        row,
+        { { 'skipped', 'VimNinjaMuted' }, { '    the route: ', 'VimNinjaMuted' }, { r.goal.keys, 'VimNinjaKeys' } }
+      )
     else
       vim.list_extend(row, {
-        { ('%s%s'):format(string.rep('★', r.stars), string.rep('☆', 3 - r.stars)), r.stars == 3 and 'VimNinjaOk' or 'VimNinjaCount' },
+        {
+          ('%s%s'):format(string.rep('★', r.stars), string.rep('☆', 3 - r.stars)),
+          r.stars == 3 and 'VimNinjaOk' or 'VimNinjaCount',
+        },
         { ('  %d keys, par %d'):format(r.keys, r.goal.par) },
       })
       -- over par: the route the course takes
-      if r.keys > r.goal.par then vim.list_extend(row, { { '    the route: ', 'VimNinjaMuted' }, { r.goal.keys, 'VimNinjaKeys' } }) end
+      if r.keys > r.goal.par then
+        vim.list_extend(row, { { '    the route: ', 'VimNinjaMuted' }, { r.goal.keys, 'VimNinjaKeys' } })
+      end
     end
     lines[#lines + 1] = row
   end
@@ -182,7 +204,9 @@ function M.today()
   local now = os.time() * 1000
   local plan = M.plan(now)
   local goals = pack.drill_goals(plan.drills, 5, os.time())
-  local title = plan.reason == 'new' and 'Five goals to start' or plan.reason == 'due' and 'Today’s review' or 'Five goals on what’s fading'
+  local title = plan.reason == 'new' and 'Five goals to start'
+    or plan.reason == 'due' and 'Today’s review'
+    or 'Five goals on what’s fading'
   play.start({
     title = title,
     goals = goals,
@@ -190,7 +214,9 @@ function M.today()
       local changed = grade(results)
       -- done for today: the round played to its end (a goal or two skipped is fine), not stopped halfway
       local any = false
-      for _, r in ipairs(results) do any = any or not r.skipped end
+      for _, r in ipairs(results) do
+        any = any or not r.skipped
+      end
       if any and #results == #round.goals then practice().daily = store.today() end
       store.save()
       local footer = 'Each command comes back just as you’d start to forget it.'
@@ -216,7 +242,12 @@ function M.drill(id)
       store.save()
       local account = require('vimninja.account')
       if account.get() and next(changed) then account.push_cards(changed, function() end) end
-      result_card(x.label, results, { again = function() M.drill(id) end, next = function() M.practice() end, next_label = 'another drill', lesson = '/learn/' .. x.lesson })
+      result_card(x.label, results, {
+        again = function() M.drill(id) end,
+        next = function() M.practice() end,
+        next_label = 'another drill',
+        lesson = '/learn/' .. x.lesson,
+      })
     end,
   })
 end
@@ -235,9 +266,7 @@ end
 local PART = 8
 
 --- A lesson's parts: its goals eight at a time, so a sitting stays a few minutes.
-local function parts(l)
-  return math.max(1, math.ceil(#l.goals / PART))
-end
+local function parts(l) return math.max(1, math.ceil(#l.goals / PART)) end
 
 --- Play a lesson from where you left off (the next part), or from its first part once it's done.
 function M.lesson(slug, from)
@@ -247,7 +276,9 @@ function M.lesson(slug, from)
   local p = practice().lessons[slug] or {}
   from = from or ((not p.done and p.next and p.next <= #l.goals) and p.next or 1)
   local goals = {}
-  for k = from, math.min(#l.goals, from + PART - 1) do goals[#goals + 1] = l.goals[k] end
+  for k = from, math.min(#l.goals, from + PART - 1) do
+    goals[#goals + 1] = l.goals[k]
+  end
   local part, total = math.floor((from - 1) / PART) + 1, parts(l)
   local title = total > 1 and ('%s · part %d of %d'):format(l.title, part, total) or l.title
   play.start({
@@ -278,7 +309,9 @@ function M.lesson(slug, from)
       end
       local more = reached <= #l.goals
       result_card(title, results, {
-        footer = more and ('Next time this lesson goes on from part ' .. (math.floor((reached - 1) / PART) + 1) .. '. Its pictures and demos are on vimninja.com (o).') or 'Lesson done. Its pictures and demos are on vimninja.com (o).',
+        footer = more
+            and ('Next time this lesson goes on from part ' .. (math.floor((reached - 1) / PART) + 1) .. '. Its pictures and demos are on vimninja.com (o).')
+          or 'Lesson done. Its pictures and demos are on vimninja.com (o).',
         again = function() M.lesson(slug, from) end,
         next = more and function() M.lesson(slug, reached) end or (nxt and function() M.lesson(nxt.slug) end) or nil,
         next_label = more and 'next part' or (nxt and ('next lesson: ' .. nxt.title)) or nil,
@@ -298,10 +331,19 @@ function M.next_lesson()
   local done, first = 0, nil
   for _, x in ipairs(d.lessons) do
     local q = p[x.slug] or {}
-    if q.done then done = done + 1
-    elseif not first then first = { title = x.title, part = q.next and (math.floor((q.next - 1) / PART) + 1) or 1, parts = parts(x) } end
+    if q.done then
+      done = done + 1
+    elseif not first then
+      first = { title = x.title, part = q.next and (math.floor((q.next - 1) / PART) + 1) or 1, parts = parts(x) }
+    end
   end
-  return { title = first and first.title or '', part = first and first.part or 0, parts = first and first.parts or 0, done = done, total = #d.lessons }
+  return {
+    title = first and first.title or '',
+    part = first and first.part or 0,
+    parts = first and first.parts or 0,
+    done = done,
+    total = #d.lessons,
+  }
 end
 
 function M.learn()
@@ -313,7 +355,9 @@ function M.learn()
     format_item = function(x)
       local q = p[x.slug] or {}
       local total = parts(x)
-      local state = q.done and '✓ done' or q.next and ('part %d of %d'):format(math.floor((q.next - 1) / PART) + 1, total) or (total == 1 and '1 part' or (total .. ' parts'))
+      local state = q.done and '✓ done'
+        or q.next and ('part %d of %d'):format(math.floor((q.next - 1) / PART) + 1, total)
+        or (total == 1 and '1 part' or (total .. ' parts'))
       return ('%-12s %-34s %s'):format(x.track, x.title, state)
     end,
   }, function(x)
@@ -325,7 +369,10 @@ function M.golf()
   if not loaded() then return end
   local hole, number, missing = pack.golf_today()
   if not hole then
-    return notify(missing and ('Today’s hole (#' .. number .. ') plays differently in Neovim: play it on vimninja.com/golf.') or 'VimNinja: no golf hole today.')
+    return notify(
+      missing and ('Today’s hole (#' .. number .. ') plays differently in Neovim: play it on vimninja.com/golf.')
+        or 'VimNinja: no golf hole today.'
+    )
   end
   local key = store.today() .. ':' .. hole.id
   local best = practice().golf[key]
@@ -343,7 +390,11 @@ function M.golf()
         footer = footer .. (best and (' Your best today: ' .. math.min(best, r.keys) .. ' keys.') or '')
         store.save()
       end
-      result_card(('Golf #%d · %s'):format(number, hole.title), results, { footer = footer, again = function() M.golf() end })
+      result_card(
+        ('Golf #%d · %s'):format(number, hole.title),
+        results,
+        { footer = footer, again = function() M.golf() end }
+      )
     end,
   })
 end

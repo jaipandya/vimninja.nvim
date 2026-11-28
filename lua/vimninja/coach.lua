@@ -97,9 +97,7 @@ M.pending = nil ---@type { def: vimninja.TipDef, try: string, title: string }|ni
 --- The current mode (a function so tests can stand in for Insert mode: a headless script can't stay in it).
 M.mode = function() return vim.api.nvim_get_mode().mode end
 
-local function normal_mode()
-  return M.mode() == 'n'
-end
+local function normal_mode() return M.mode() == 'n' end
 
 local function show(pick)
   local now = os.time()
@@ -144,9 +142,15 @@ local function fail(err)
   M.last_error = tostring(err)
   if M.errors >= 5 then
     M.stop()
-    vim.schedule(function()
-      vim.notify('VimNinja stopped watching after an error: ' .. M.last_error .. '\nRun :checkhealth vimninja', vim.log.levels.WARN, { title = 'VimNinja' })
-    end)
+    vim.schedule(
+      function()
+        vim.notify(
+          'VimNinja stopped watching after an error: ' .. M.last_error .. '\nRun :checkhealth vimninja',
+          vim.log.levels.WARN,
+          { title = 'VimNinja' }
+        )
+      end
+    )
   end
 end
 
@@ -199,7 +203,10 @@ function M.start()
     end,
   })
   -- a key the config gave another job (flash's s) may read the keys after it; they end when the cursor lands
-  vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI', 'ModeChanged' }, { group = group, callback = function() keys.unblock() end })
+  vim.api.nvim_create_autocmd(
+    { 'CursorMoved', 'CursorMovedI', 'ModeChanged' },
+    { group = group, callback = function() keys.unblock() end }
+  )
   vim.api.nvim_create_autocmd('VimLeavePre', { group = group, callback = function() store.save() end })
   M.watching = true
 end
@@ -224,8 +231,6 @@ function M.pause()
   keys.reset()
 end
 
-function M.resume()
-  M.paused = false
-end
+function M.resume() M.paused = false end
 
 return M

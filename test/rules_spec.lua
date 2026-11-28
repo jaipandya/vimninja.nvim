@@ -3,7 +3,9 @@ local R = require('vimninja.rules')
 
 local function ids(s)
   local out = {}
-  for _, m in ipairs(R.scan(s)) do out[#out + 1] = m.id end
+  for _, m in ipairs(R.scan(s)) do
+    out[#out + 1] = m.id
+  end
   table.sort(out)
   return out
 end

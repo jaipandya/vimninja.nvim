@@ -1,0 +1,11 @@
+name: An idea
+description: Something VimNinja for Neovim could do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you'd like, and the moment in your editing or practice where it would help. A habit the coach should spot? Say the keys and the faster way.
+    validations:
+      required: true

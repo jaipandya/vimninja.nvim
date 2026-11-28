@@ -3,7 +3,7 @@
 
 local M = {}
 
-M.version = '1.0.0'
+M.version = '1.0.1'
 
 local started = false
 
@@ -18,9 +18,7 @@ function M.setup(opts)
   else
     coach.stop()
   end
-  if config.options.remind then
-    vim.defer_fn(function() M.remind() end, 1500)
-  end
+  if config.options.remind then vim.defer_fn(function() M.remind() end, 1500) end
 end
 
 --- Start with the defaults unless setup() was called (plugin/vimninja.lua calls this once Neovim has started).
@@ -29,15 +27,11 @@ function M.autostart()
   M.setup()
 end
 
-function M.is_set_up()
-  return started
-end
+function M.is_set_up() return started end
 
 --- For a statusline: the tip showing right now, or ''.
 ---   lualine: sections = { lualine_x = { function() return require('vimninja').status() end } }
-function M.status()
-  return require('vimninja.ui').status()
-end
+function M.status() return require('vimninja.ui').status() end
 
 --- The reminder (setup({ remind = true })): once a day at most, never once today's review is done.
 function M.remind()
@@ -47,7 +41,8 @@ function M.remind()
   store.data.reminded = store.today()
   store.save_soon()
   local due = practice.due_count(os.time() * 1000)
-  local what = due > 0 and (due .. (due == 1 and ' command is' or ' commands are') .. ' fading') or 'Your Daily 5 is waiting'
+  local what = due > 0 and (due .. (due == 1 and ' command is' or ' commands are') .. ' fading')
+    or 'Your Daily 5 is waiting'
   vim.notify(what .. ': two minutes with :VimNinja today', vim.log.levels.INFO, { title = 'VimNinja' })
 end
 
@@ -79,7 +74,11 @@ local commands = {
       return vim.notify('VimNinja isn’t connected to an account.', vim.log.levels.INFO, { title = 'VimNinja' })
     end
     account.disconnect()
-    vim.notify('VimNinja is disconnected: this Neovim makes no more requests.', vim.log.levels.INFO, { title = 'VimNinja' })
+    vim.notify(
+      'VimNinja is disconnected: this Neovim makes no more requests.',
+      vim.log.levels.INFO,
+      { title = 'VimNinja' }
+    )
   end,
   pause = function()
     require('vimninja.coach').pause()
@@ -99,7 +98,13 @@ function M.command(args)
   if sub == '' then sub = 'home' end
   local fn = commands[sub]
   if not fn then
-    vim.notify('VimNinja: no such command "' .. sub .. '". Try :VimNinja, today, practice, learn, golf, keys, tip, habits, connect, disconnect, pause or resume.', vim.log.levels.WARN, { title = 'VimNinja' })
+    vim.notify(
+      'VimNinja: no such command "'
+        .. sub
+        .. '". Try :VimNinja, today, practice, learn, golf, keys, tip, habits, connect, disconnect, pause or resume.',
+      vim.log.levels.WARN,
+      { title = 'VimNinja' }
+    )
     return
   end
   fn()
@@ -109,7 +114,10 @@ function M.complete(arglead)
   local out = {}
   -- while a round is played, its own two first
   local list = require('vimninja.play').active() and { 'skip', 'stop' } or {}
-  vim.list_extend(list, { 'today', 'practice', 'learn', 'golf', 'keys', 'tip', 'habits', 'connect', 'disconnect', 'pause', 'resume' })
+  vim.list_extend(
+    list,
+    { 'today', 'practice', 'learn', 'golf', 'keys', 'tip', 'habits', 'connect', 'disconnect', 'pause', 'resume' }
+  )
   for _, k in ipairs(list) do
     if k:find(arglead, 1, true) == 1 then out[#out + 1] = k end
   end

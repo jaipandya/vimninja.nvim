@@ -20,7 +20,9 @@ t.before_each(function()
     card_lines = {}
     for _, l in ipairs(render()) do
       local s = {}
-      for _, p in ipairs(l) do s[#s + 1] = p[1] end
+      for _, p in ipairs(l) do
+        s[#s + 1] = p[1]
+      end
       card_lines[#card_lines + 1] = table.concat(s)
     end
   end
@@ -34,8 +36,17 @@ local function wait_done(n)
   end, 20)
 end
 
-local MOVE = { kind = 'move', start = { 'alpha beta gamma', 'delta' }, cursor = { 0, 0 }, target = { 'alpha beta gamma', 'delta' }, to = { 0, 11 }, keys = '2w', par = 2 }
-local EDIT = { kind = 'edit', start = { 'one two three' }, cursor = { 0, 0 }, target = { 'two three' }, keys = 'dw', par = 2 }
+local MOVE = {
+  kind = 'move',
+  start = { 'alpha beta gamma', 'delta' },
+  cursor = { 0, 0 },
+  target = { 'alpha beta gamma', 'delta' },
+  to = { 0, 11 },
+  keys = '2w',
+  par = 2,
+}
+local EDIT =
+  { kind = 'edit', start = { 'one two three' }, cursor = { 0, 0 }, target = { 'two three' }, keys = 'dw', par = 2 }
 
 t.it('a round opens in a tab of its own; a move goal highlights the spot and counts your keys', function()
   local tabs = #vim.api.nvim_list_tabpages()
@@ -43,7 +54,10 @@ t.it('a round opens in a tab of its own; a move goal highlights the spot and cou
   t.eq(tabs + 1, #vim.api.nvim_list_tabpages())
   local r = play.active()
   t.truthy(vim.wo[r.win].winbar:find('1/1', 1, true), 'the winbar says where you are')
-  t.truthy(#vim.api.nvim_buf_get_extmarks(r.buf, vim.api.nvim_get_namespaces()['vimninja.play'], 0, -1, {}) > 0, 'the target is marked')
+  t.truthy(
+    #vim.api.nvim_buf_get_extmarks(r.buf, vim.api.nvim_get_namespaces()['vimninja.play'], 0, -1, {}) > 0,
+    'the target is marked'
+  )
   t.type('ww')
   play._check()
   vim.wait(1500, function() return results ~= nil end, 20)
@@ -54,7 +68,20 @@ t.it('a round opens in a tab of its own; a move goal highlights the spot and cou
 end)
 
 t.it('an edit goal shows the target beside it in diff mode; the last Esc isn’t counted', function()
-  play.start({ title = 'Test', goals = { { kind = 'edit', start = { 'one two three' }, cursor = { 0, 0 }, target = { 'ONE two three' }, keys = 'ciwONE<Esc>', par = 6 } }, on_done = function(r) results = r end })
+  play.start({
+    title = 'Test',
+    goals = {
+      {
+        kind = 'edit',
+        start = { 'one two three' },
+        cursor = { 0, 0 },
+        target = { 'ONE two three' },
+        keys = 'ciwONE<Esc>',
+        par = 6,
+      },
+    },
+    on_done = function(r) results = r end,
+  })
   local r = play.active()
   t.truthy(r.twin and vim.api.nvim_win_is_valid(r.twin), 'a target window')
   t.eq(true, vim.wo[r.twin].diff)
@@ -66,7 +93,13 @@ t.it('an edit goal shows the target beside it in diff mode; the last Esc isn’t
 end)
 
 t.it('keys a plugin reads and feeds back (which-key after d) count once each', function()
-  play.start({ title = 'Test', goals = { { kind = 'edit', start = { 'x = [1, 2]' }, cursor = { 0, 0 }, target = { 'x = []' }, keys = 'di[', par = 3 } }, on_done = function(r) results = r end })
+  play.start({
+    title = 'Test',
+    goals = {
+      { kind = 'edit', start = { 'x = [1, 2]' }, cursor = { 0, 0 }, target = { 'x = []' }, keys = 'di[', par = 3 },
+    },
+    on_done = function(r) results = r end,
+  })
   -- which-key's way: in Operator-pending mode an autocommand reads the next keys, then feeds them all back
   local group = vim.api.nvim_create_augroup('vimninja_test_wk', { clear = true })
   vim.api.nvim_create_autocmd('ModeChanged', {
@@ -96,7 +129,21 @@ t.it('more keys than par: fewer stars, and the card shows the course’s route',
 end)
 
 t.it('u can’t undo into the previous goal; a prelude sets the goal up uncounted', function()
-  play.start({ title = 'Test', goals = { { kind = 'edit', start = { 'a b c' }, cursor = { 0, 0 }, prelude = 'x', target = { 'b c' }, keys = 'dw', par = 2 } }, on_done = function(r) results = r end })
+  play.start({
+    title = 'Test',
+    goals = {
+      {
+        kind = 'edit',
+        start = { 'a b c' },
+        cursor = { 0, 0 },
+        prelude = 'x',
+        target = { 'b c' },
+        keys = 'dw',
+        par = 2,
+      },
+    },
+    on_done = function(r) results = r end,
+  })
   local r = play.active()
   t.eq({ ' b c' }, vim.api.nvim_buf_get_lines(r.buf, 0, -1, false), 'the prelude played')
   t.eq(0, r.keys, 'not counted')
@@ -120,7 +167,10 @@ t.it('the pack loads, and every free lesson in it plays from its first goal', fu
   t.truthy(d and #d.lessons > 10, 'lessons')
   for _, l in ipairs(d.lessons) do
     play.start({ title = l.title, goals = { l.goals[1] } })
-    t.eq(l.goals[1].start[1], vim.api.nvim_buf_get_lines(play.active().buf, 0, 1, false)[1] ~= nil and l.goals[1].start[1] or nil)
+    t.eq(
+      l.goals[1].start[1],
+      vim.api.nvim_buf_get_lines(play.active().buf, 0, 1, false)[1] ~= nil and l.goals[1].start[1] or nil
+    )
     play.stop()
   end
 end)
@@ -148,7 +198,11 @@ t.it('a finished Daily 5 updates the cards (due later), marks today done, and sh
     local g = play.active().goals[play.active().i]
     t.type(g.keys)
     play._check()
-    vim.wait(1500, function() return play.active() == nil or play.active().done_at == nil and #play.active().results > 0 end, 20)
+    vim.wait(
+      1500,
+      function() return play.active() == nil or play.active().done_at == nil and #play.active().results > 0 end,
+      20
+    )
   end
   vim.wait(2000, function() return card_lines ~= nil end, 20)
   t.truthy(card_lines, 'the result card')

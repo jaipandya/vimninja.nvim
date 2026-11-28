@@ -37,9 +37,7 @@ function M.reset()
 end
 
 --- The cursor landed or the mode changed: a mapping that was reading keys is done.
-function M.unblock()
-  S.opaque = 0
-end
+function M.unblock() S.opaque = 0 end
 
 local MAP_MODE = { n = 'n', v = 'x', V = 'x', ['\22'] = 'x' }
 
@@ -48,9 +46,7 @@ local function push(b)
   if #S.buf > MAX then S.buf = S.buf:sub(-MAX) end
 end
 
-local function last_byte()
-  return S.buf:sub(-1)
-end
+local function last_byte() return S.buf:sub(-1) end
 
 --- Split Vim key notation into keys: '<Space>xx' -> { '<Space>', 'x', 'x' }.
 local function split(kt)
@@ -77,13 +73,24 @@ local TEXT_KEYS = { ['<Space>'] = true, ['<Tab>'] = true, ['<CR>'] = true }
 -- keys whose next key is an argument, not a command: fx, ra, ma, 'a, "a, @a; and the first halves of two-key
 -- commands (gg, gj, zt, ]d, ZZ), so gg followed by jjjj is a run of j, and gd$ isn't d$
 local TAKES_ARG = {
-  f = 1, F = 1, t = 1, T = 1, r = 1, m = 1, ["'"] = 1, ['`'] = 1, ['"'] = 1, ['@'] = 1,
-  g = 1, z = 1, ['['] = 1, [']'] = 1, Z = 1,
+  f = 1,
+  F = 1,
+  t = 1,
+  T = 1,
+  r = 1,
+  m = 1,
+  ["'"] = 1,
+  ['`'] = 1,
+  ['"'] = 1,
+  ['@'] = 1,
+  g = 1,
+  z = 1,
+  ['['] = 1,
+  [']'] = 1,
+  Z = 1,
 }
 
-local function printable(k)
-  return #k == 1 and k:byte() >= 32 and k:byte() < 127
-end
+local function printable(k) return #k == 1 and k:byte() >= 32 and k:byte() < 127 end
 
 local function close_insert()
   if not S.insert then return end
@@ -199,7 +206,11 @@ function M.feed(key, typed, mode, now, bundled)
   elseif m == 'n' or m == 'v' or m == 'V' or m == '\22' then
     if S.insert then close_insert() end
     if #keys > 1 then
-      if ESCAPE[result] then push(R.ESC) else push(R.OTHER) end
+      if ESCAPE[result] then
+        push(R.ESC)
+      else
+        push(R.OTHER)
+      end
       S.arg = 0
     else
       local k = keys[1]

@@ -55,8 +55,6 @@ function M.taken(lhs, mode)
   return cache[k]
 end
 
-function M.forget()
-  cache = {}
-end
+function M.forget() cache = {} end
 
 return M

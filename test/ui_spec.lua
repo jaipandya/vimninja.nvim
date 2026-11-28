@@ -20,13 +20,13 @@ local function floats()
   return out
 end
 
+-- a panel's text, each line break and the indent after it as one space: what it says, wherever a narrow screen wraps it
 local function text(win)
-  return table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false), '\n')
+  local s = table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false), '\n')
+  return (s:gsub('\n%s*', ' '))
 end
 
-local function press(k)
-  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(k, true, false, true), 'xt', false)
-end
+local function press(k) vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(k, true, false, true), 'xt', false) end
 
 t.before_each(function()
   ui.close_hint()
@@ -95,7 +95,9 @@ t.it('in a narrow terminal a notification’s lines fit the notifier (40% of the
   ui.hint(tips.by_id['mash-jk'], 'j × 6', '6j  or  }', false)
   vim.o.columns = cols
   vim.notify = real
-  for line in got:gmatch('[^\n]+') do t.truthy(vim.fn.strdisplaywidth(line) <= math.floor(92 * 0.4) - 3, 'fits: ' .. line) end
+  for line in got:gmatch('[^\n]+') do
+    t.truthy(vim.fn.strdisplaywidth(line) <= math.floor(92 * 0.4) - 3, 'fits: ' .. line)
+  end
   t.truthy(got:find('and { }', 1, true) or got:find('{ }', 1, true), 'nothing cut: ' .. got)
 end)
 
@@ -166,7 +168,8 @@ t.it('every tip links to a free page that exists in the course', function()
   if not vim.uv.fs_stat(root .. '/src/content') then return end -- the plugin on its own, without the website
   for _, def in ipairs(tips.list) do
     local kind, slug = def.page.path:match('^/([%w-]+)/([%w-]+)$')
-    local file = kind == 'learn' and ('src/content/lessons/' .. slug .. '.ts') or ('src/content/howto/' .. slug .. '.ts')
+    local file = kind == 'learn' and ('src/content/lessons/' .. slug .. '.ts')
+      or ('src/content/howto/' .. slug .. '.ts')
     t.truthy(vim.uv.fs_stat(root .. '/' .. file), def.id .. ' -> ' .. file)
   end
 end)
@@ -191,9 +194,11 @@ t.it(':VimNinja habits lists what was seen, most often first', function()
   ui.habits()
   local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
   t.truthy(lines[4]:find('12×', 1, true) and lines[4]:find('j or k', 1, true), lines[4])
-  t.truthy(lines[5]:find('not watching', 1, true), lines[5])
+  -- the second habit, with however many rows a narrow screen gives it
+  local second = table.concat(vim.list_slice(lines, 5, 6), ' ')
+  t.truthy(second:find('3×', 1, true) and second:find('not watching', 1, true), second)
   -- a habit whose tip hasn't shown yet points at its lesson, rather than naming the habit twice
-  t.truthy(lines[5]:find('lesson: ', 1, true) and not lines[5]:find('x x x.*x x x'), lines[5])
+  t.truthy(second:find('lesson: ', 1, true) and not second:find('x x x.*x x x'), second)
   -- the cursor starts on the first habit; x toggles it
   t.eq(4, vim.api.nvim_win_get_cursor(0)[1])
   press('x')
@@ -226,6 +231,32 @@ t.it(':VimNinja home: state, last tip, the week; t and h open the others; p paus
   t.eq(0, #floats())
 end)
 
+t.it('in an 80- or 60-column terminal every panel fits whole, its keys included (q close never cut off)', function()
+  store.data.days[store.today()] = { ['mash-jk'] = 5 }
+  store.data.last = { id = 'mash-jk', try = '8j  or  }', title = 'j × 8', at = os.time() }
+  for _, cols in ipairs({ 80, 60 }) do
+    vim.o.columns = cols
+    for name, open in pairs({ home = ui.home, tip = ui.tip, habits = ui.habits }) do
+      open()
+      local win = vim.api.nvim_get_current_win()
+      local width = vim.api.nvim_win_get_width(win)
+      local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+      for _, l in ipairs(lines) do
+        local fits = vim.fn.strdisplaywidth(l) <= width
+        t.truthy(fits, ('%s at %d columns: %q is wider than its window (%d)'):format(name, cols, l, width))
+      end
+      t.truthy(table.concat(lines, '\n'):find('q close', 1, true), ('%s at %d columns says q close'):format(name, cols))
+      if name == 'tip' then
+        local why = 'A count jumps straight there, and { } jump a paragraph.'
+        t.truthy(text(win):find(why, 1, true), 'the tip’s why, whole, however it wraps: ' .. text(win))
+      end
+      t.eq(#lines, vim.api.nvim_win_get_height(win), name .. ': every line shows')
+      ui.close_panel()
+    end
+  end
+  vim.o.columns = COLS
+end)
+
 t.it(':VimNinja home names the next lesson, and its part once one is under way', function()
   local lessons = require('vimninja.pack').get().lessons
   ui.home()
@@ -240,7 +271,9 @@ t.it(':VimNinja home names the next lesson, and its part once one is under way',
   t.truthy(s:find('next: ' .. lessons[2].title .. ' · part 2 of', 1, true), s)
   t.truthy(s:find('1 of ' .. #lessons .. ' lessons done', 1, true), s)
   press('q')
-  for _, l in ipairs(lessons) do store.data.practice.lessons[l.slug] = { done = true } end
+  for _, l in ipairs(lessons) do
+    store.data.practice.lessons[l.slug] = { done = true }
+  end
   ui.home()
   t.truthy(text(vim.api.nvim_get_current_win()):find('all ' .. #lessons .. ' free lessons done', 1, true))
   press('q')
@@ -267,7 +300,15 @@ end)
 
 t.it(':checkhealth vimninja reports no errors', function()
   vim.cmd('checkhealth vimninja')
-  local s = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
+  -- newer Neovims fill the report after the command returns: wait for its last line (the state file)
+  local buf = vim.api.nvim_get_current_buf()
+  local function report() return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n') end
+  vim.wait(5000, function()
+    local r = report()
+    return r:find('State file:', 1, true) ~= nil or r:find('Cannot write', 1, true) ~= nil
+  end, 20)
+  local s = report()
+  t.truthy(s:find('VimNinja ' .. require('vimninja').version, 1, true), 'names its version')
   t.truthy(s:find('The coach is watching', 1, true), s)
   t.truthy(s:find('makes no network request', 1, true))
   t.eq(nil, s:find('ERROR', 1, true))
@@ -294,7 +335,7 @@ t.it('the help lists every habit', function()
   end
 end)
 
-t.it('panels open with a border set by \'winborder\' too', function()
+t.it("panels open with a border set by 'winborder' too", function()
   if vim.fn.exists('+winborder') == 0 then return end
   local old = vim.o.winborder
   vim.o.winborder = 'single'
@@ -307,24 +348,27 @@ t.it('panels open with a border set by \'winborder\' too', function()
   vim.o.winborder = old
 end)
 
-t.it('inside VS Code, a tip goes to VimNinja for VS Code (vimninja.nvimTip), or to a VS Code notification without it', function()
-  local calls, notes = {}, {}
-  package.loaded['vscode'] = {
-    action = function(name, opts)
-      calls[#calls + 1] = { name = name, args = opts.args }
-      opts.callback(#calls > 1 and 'command not found' or nil)
-    end,
-    notify = function(msg) notes[#notes + 1] = msg end,
-  }
-  vim.g.vscode = true
-  ui.hint(tips.by_id['mash-jk'], 'j × 8', '8j  or  }', true)
-  t.eq(0, #floats())
-  t.eq('vimninja.nvimTip', calls[1].name)
-  t.eq('mash-jk', calls[1].args[1].id)
-  t.eq('/learn/hjkl', calls[1].args[1].path)
-  t.eq(0, #notes)
-  ui.hint(tips.by_id['mash-x'], 'x × 4', 'dw', false)
-  t.truthy(notes[1] and notes[1]:find('x × 4', 1, true), 'falls back to a notification')
-  vim.g.vscode = nil
-  package.loaded['vscode'] = nil
-end)
+t.it(
+  'inside VS Code, a tip goes to VimNinja for VS Code (vimninja.nvimTip), or to a VS Code notification without it',
+  function()
+    local calls, notes = {}, {}
+    package.loaded['vscode'] = {
+      action = function(name, opts)
+        calls[#calls + 1] = { name = name, args = opts.args }
+        opts.callback(#calls > 1 and 'command not found' or nil)
+      end,
+      notify = function(msg) notes[#notes + 1] = msg end,
+    }
+    vim.g.vscode = true
+    ui.hint(tips.by_id['mash-jk'], 'j × 8', '8j  or  }', true)
+    t.eq(0, #floats())
+    t.eq('vimninja.nvimTip', calls[1].name)
+    t.eq('mash-jk', calls[1].args[1].id)
+    t.eq('/learn/hjkl', calls[1].args[1].path)
+    t.eq(0, #notes)
+    ui.hint(tips.by_id['mash-x'], 'x × 4', 'dw', false)
+    t.truthy(notes[1] and notes[1]:find('x × 4', 1, true), 'falls back to a notification')
+    vim.g.vscode = nil
+    package.loaded['vscode'] = nil
+  end
+)

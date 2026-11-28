@@ -29,7 +29,7 @@ CONTENTS                                                   *vimninja-contents*
 
 Neovim 0.10 or newer. With lazy.nvim: >lua
 
-    { "vimninja/vimninja.nvim", event = "VeryLazy", opts = {} }
+    { "jaipandya/vimninja.nvim", event = "VeryLazy", opts = {} }
 <
 Without a plugin manager's `opts`, VimNinja starts with the defaults once
 Neovim has started. To start it yourself instead, set

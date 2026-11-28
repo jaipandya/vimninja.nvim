@@ -29,9 +29,15 @@ end)
 local site = vim.env.VIMNINJA_SITE
 local up = false
 -- only a site on this computer: the check signs up a throwaway account
-local here_only = site and (site:match('^https?://localhost[:/]') or site:match('^https?://127%.0%.0%.1[:/]') or site:match('^https?://%[::1%]'))
+local here_only = site
+  and (
+    site:match('^https?://localhost[:/]')
+    or site:match('^https?://127%.0%.0%.1[:/]')
+    or site:match('^https?://%[::1%]')
+  )
 if here_only and net.has_curl() then
-  up = vim.system({ 'curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '5', site }):wait().stdout == '200'
+  up = vim.system({ 'curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '5', site }):wait().stdout
+    == '200'
 end
 if not up then
   io.stdout:write('  (no site at VIMNINJA_SITE: connecting end to end is not checked)\n')
@@ -40,7 +46,25 @@ end
 
 local jar = vim.fn.tempname()
 local function curl(args)
-  local r = vim.system(vim.list_extend({ 'curl', '-s', '-b', jar, '-c', jar, '-H', 'origin: ' .. site, '-H', 'content-type: application/json', '-w', '\n%{http_code}' }, args), { text = true }):wait()
+  local r = vim
+    .system(
+      vim.list_extend({
+        'curl',
+        '-s',
+        '-b',
+        jar,
+        '-c',
+        jar,
+        '-H',
+        'origin: ' .. site,
+        '-H',
+        'content-type: application/json',
+        '-w',
+        '\n%{http_code}',
+      }, args),
+      { text = true }
+    )
+    :wait()
   local body, code = (r.stdout or ''):match('^(.*)\n(%d+)$')
   return tonumber(code), body
 end
@@ -49,7 +73,13 @@ t.it('connect end to end: code, approval on the site, claim; the token kept for 
   fresh()
   vim.env.VIMNINJA_NO_OPEN = '1'
   local email = ('nvim-%d@example.com'):format(os.time() * 1000 + math.random(999))
-  local code = curl({ '-X', 'POST', site .. '/api/auth/sign-up/email', '--data', vim.json.encode({ email = email, password = 'burrito-nvim-42', name = 'Neovim Tester' }) })
+  local code = curl({
+    '-X',
+    'POST',
+    site .. '/api/auth/sign-up/email',
+    '--data',
+    vim.json.encode({ email = email, password = 'burrito-nvim-42', name = 'Neovim Tester' }),
+  })
   t.eq(200, code, 'sign up')
   local c = account.connect(function() end)
   vim.wait(10000, function() return c.state ~= 'starting' end)
@@ -75,7 +105,9 @@ t.it('add to my review: the command is due now in the account', function()
   t.eq(true, done[1], done[2])
   t.truthy(done[2]:find('A is in your daily review', 1, true))
   local status, body
-  net.post('sync', {}, a.token, function(s, d) status, body = s, d end)
+  net.post('sync', {}, a.token, function(s, d)
+    status, body = s, d
+  end)
   vim.wait(10000, function() return status ~= nil end, 100)
   t.eq(200, status)
   local card = body.mastery.cards['A']

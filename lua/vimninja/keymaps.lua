@@ -48,7 +48,9 @@ function M.changed()
   local out = {}
   for _, k in ipairs(M.KEYS) do
     local map = global_map(k.lhs)
-    if map and not maps.keeps_meaning(map, k.lhs) then out[#out + 1] = { lhs = k.lhs, vim = k.vim, now = describe(map) } end
+    if map and not maps.keeps_meaning(map, k.lhs) then
+      out[#out + 1] = { lhs = k.lhs, vim = k.vim, now = describe(map) }
+    end
   end
   return out
 end
@@ -70,7 +72,11 @@ local function play_on(lines, cursor, keys, ft)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].filetype = ft
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  local win = vim.api.nvim_open_win(buf, false, { relative = 'editor', row = 0, col = 0, width = 60, height = #lines, hide = true, noautocmd = true })
+  local win = vim.api.nvim_open_win(
+    buf,
+    false,
+    { relative = 'editor', row = 0, col = 0, width = 60, height = #lines, hide = true, noautocmd = true }
+  )
   local ok = pcall(vim.api.nvim_win_call, win, function()
     vim.api.nvim_win_set_cursor(win, { cursor[1] + 1, cursor[2] })
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), 'xm', false)
@@ -89,16 +95,34 @@ function M.goals()
   local s = global_map('s')
   if s and (s.desc or ''):lower():find('flash', 1, true) then
     goals[#goals + 1] = {
-      kind = 'move', start = SAMPLE, cursor = { 0, 0 }, target = SAMPLE, to = { 3, 17 }, keys = 's + 2 letters + the label', par = 4,
+      kind = 'move',
+      start = SAMPLE,
+      cursor = { 0, 0 },
+      target = SAMPLE,
+      to = { 3, 17 },
+      keys = 's + 2 letters + the label',
+      par = 4,
       note = 'Flash: s, the first two letters of “price”, then the label that appears',
     }
   end
   -- surround: whichever the config has (LazyVim's mini.surround extra: gsa; mini.surround: sa; nvim-surround: ys)
-  for _, sur in ipairs({ { lhs = 'gsa', keys = 'gsaiw"' }, { lhs = 'sa', keys = 'saiw"' }, { lhs = 'ys', keys = 'ysiw"' } }) do
+  for _, sur in ipairs({
+    { lhs = 'gsa', keys = 'gsaiw"' },
+    { lhs = 'sa', keys = 'saiw"' },
+    { lhs = 'ys', keys = 'ysiw"' },
+  }) do
     if global_map(sur.lhs) then
       local target = play_on(SAMPLE, { 5, 9 }, sur.keys, 'typescript')
       if target and table.concat(target, '\n') ~= table.concat(SAMPLE, '\n') then
-        goals[#goals + 1] = { kind = 'edit', start = SAMPLE, cursor = { 5, 9 }, target = target, keys = sur.keys, par = #sur.keys - 1, note = 'Surround “sum” with quotes: ' .. sur.lhs .. ', the word (iw), then "' }
+        goals[#goals + 1] = {
+          kind = 'edit',
+          start = SAMPLE,
+          cursor = { 5, 9 },
+          target = target,
+          keys = sur.keys,
+          par = #sur.keys - 1,
+          note = 'Surround “sum” with quotes: ' .. sur.lhs .. ', the word (iw), then "',
+        }
       end
       break
     end
@@ -107,10 +131,20 @@ function M.goals()
   if global_map('gcc') or vim.fn.has('nvim-0.10') == 1 then
     local target = play_on(SAMPLE, { 1, 2 }, 'gcc', 'typescript')
     if target and table.concat(target, '\n') ~= table.concat(SAMPLE, '\n') then
-      goals[#goals + 1] = { kind = 'edit', start = SAMPLE, cursor = { 1, 2 }, target = target, keys = 'gcc', par = 3, note = 'Comment out this line: gcc' }
+      goals[#goals + 1] = {
+        kind = 'edit',
+        start = SAMPLE,
+        cursor = { 1, 2 },
+        target = target,
+        keys = 'gcc',
+        par = 3,
+        note = 'Comment out this line: gcc',
+      }
     end
   end
-  for _, g in ipairs(goals) do g.lang = 'ts' end
+  for _, g in ipairs(goals) do
+    g.lang = 'ts'
+  end
   return goals
 end
 

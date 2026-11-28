@@ -24,6 +24,7 @@ local VERSION = 1
 ---@field last_tip_at integer  os.time() of the last tip shown
 ---@field last? { id: string, try: string, at: integer, title: string }
 ---@field welcomed? boolean    the first tip came with its explanation
+---@field reminded? string     the day of the last "today's review is waiting" notice
 ---@field practice vimninja.Practice
 
 ---@class vimninja.Practice
@@ -32,13 +33,9 @@ local VERSION = 1
 ---@field golf table<string, integer>          best keys per hole and day ("<day>:<id>")
 ---@field daily? string                        the day today's Daily 5 was done
 
-local function empty_practice()
-  return { cards = {}, lessons = {}, golf = {} }
-end
+local function empty_practice() return { cards = {}, lessons = {}, golf = {} } end
 
-local function empty()
-  return { v = VERSION, days = {}, tips = {}, last_tip_at = 0, practice = empty_practice() }
-end
+local function empty() return { v = VERSION, days = {}, tips = {}, last_tip_at = 0, practice = empty_practice() } end
 
 local function clean_practice(p)
   p = type(p) == 'table' and p or {}
@@ -59,17 +56,13 @@ M.delta = {}
 
 local timer = nil ---@type uv.uv_timer_t|nil
 
-function M.path()
-  return vim.fs.joinpath(vim.fn.stdpath('state'), 'vimninja', 'state.json')
-end
+function M.path() return vim.fs.joinpath(vim.fn.stdpath('state'), 'vimninja', 'state.json') end
 
 function M.today(t)
   return os.date('%Y-%m-%d', t or os.time()) --[[@as string]]
 end
 
-local function tbl(v)
-  return type(v) == 'table' and v or {}
-end
+local function tbl(v) return type(v) == 'table' and v or {} end
 
 --- The file as it is now (an empty state when missing; a broken one is set aside).
 ---@return vimninja.State
@@ -122,7 +115,9 @@ end
 local function merge(base, mine)
   for day, counts in pairs(M.delta) do
     base.days[day] = base.days[day] or {}
-    for id, n in pairs(counts) do base.days[day][id] = (base.days[day][id] or 0) + n end
+    for id, n in pairs(counts) do
+      base.days[day][id] = (base.days[day][id] or 0) + n
+    end
   end
   for id, st in pairs(mine.tips) do
     local b = base.tips[id] or {}
@@ -149,7 +144,8 @@ local function merge(base, mine)
     local done = b.done or l.done or nil
     -- where to go on from: the furthest reached, unless the lesson is done
     local nxt = (not done) and math.max(b.next or 0, l.next or 0) or nil
-    bp.lessons[slug] = { done = done, stars = math.max(b.stars or 0, l.stars or 0), next = (nxt and nxt > 0) and nxt or nil }
+    bp.lessons[slug] =
+      { done = done, stars = math.max(b.stars or 0, l.stars or 0), next = (nxt and nxt > 0) and nxt or nil }
   end
   for k, n in pairs(mp.golf) do
     if not bp.golf[k] or n < bp.golf[k] then bp.golf[k] = n end
@@ -168,9 +164,7 @@ function M.load()
 end
 
 --- Take in what other Neovims saved, keeping what this one hasn't saved yet.
-function M.refresh()
-  M.data = merge(read(), M.data)
-end
+function M.refresh() M.data = merge(read(), M.data) end
 
 function M.save()
   if timer then
@@ -234,7 +228,9 @@ function M.totals(n)
   local out = {}
   for day, counts in pairs(M.data.days) do
     if day >= cutoff then
-      for id, c in pairs(counts) do out[id] = (out[id] or 0) + c end
+      for id, c in pairs(counts) do
+        out[id] = (out[id] or 0) + c
+      end
     end
   end
   return out

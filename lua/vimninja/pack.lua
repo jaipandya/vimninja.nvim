@@ -5,10 +5,20 @@ local M = {}
 
 local data = nil
 
+local function has_pack(dir) return vim.uv.fs_stat(vim.fs.joinpath(dir, 'data', 'pack.json')) ~= nil end
+
 local function root()
   local src = debug.getinfo(1, 'S').source:sub(2)
   -- lua/vimninja/pack.lua -> the plugin's folder
-  return vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(src)))
+  local dir = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(src)))
+  if has_pack(dir) then return dir end
+  -- Installed as a rock (rocks.nvim, Lux, LuaRocks): the Lua files sit in a tree of their own, the rest of the plugin
+  -- (plugin/, doc/, data/) in a folder on 'runtimepath'.
+  for _, f in ipairs(vim.api.nvim_get_runtime_file('plugin/vimninja.lua', true)) do
+    local d = vim.fs.dirname(vim.fs.dirname(f))
+    if has_pack(d) then return d end
+  end
+  return dir
 end
 
 ---@class vimninja.Goal
@@ -31,15 +41,15 @@ function M.get()
   if not f then return nil, 'VimNinja’s practice pack is missing (' .. path .. ').' end
   local ok, d = pcall(vim.json.decode, f:read('*a'), { luanil = { object = true, array = true } })
   f:close()
-  if not ok or type(d) ~= 'table' or d.v ~= 1 then return nil, 'VimNinja’s practice pack can’t be read. Reinstall the plugin.' end
+  if not ok or type(d) ~= 'table' or d.v ~= 1 then
+    return nil, 'VimNinja’s practice pack can’t be read. Reinstall the plugin.'
+  end
   data = d
   return data
 end
 
 --- Today's number, counted from a day (UTC midnight, ms), as the site counts golf days.
-function M.day_number(launch_ms, now)
-  return math.floor(((now or os.time()) * 1000 - launch_ms) / 86400000)
-end
+function M.day_number(launch_ms, now) return math.floor(((now or os.time()) * 1000 - launch_ms) / 86400000) end
 
 --- The site's hole of the day: the same one on vimninja.com, the same number.
 ---@return table|nil hole, integer number, boolean missing  (missing: today's hole plays differently in Neovim)
@@ -91,8 +101,6 @@ function M.drill_goals(ids, n, now)
 end
 
 -- tests
-function M._set(d)
-  data = d
-end
+function M._set(d) data = d end
 
 return M

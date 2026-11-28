@@ -25,3 +25,32 @@ jobs:
           version: ${{ matrix.neovim }}
       - name: Run the tests in a headless Neovim
         run: nvim --headless --clean -u NONE -l test/run.lua
+
+  format:
+    name: Format (StyLua)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: JohnnyMorganz/stylua-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: 2.1.0
+          args: --check lua plugin test
+
+  types:
+    name: Types (LuaLS)
+    runs-on: ubuntu-latest
+    env:
+      LUALS_VERSION: 3.19.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      - name: Check the annotations against Neovim's runtime
+        run: |
+          mkdir -p "$RUNNER_TEMP/luals"
+          curl -fsSL "https://github.com/LuaLS/lua-language-server/releases/download/$LUALS_VERSION/lua-language-server-$LUALS_VERSION-linux-x64.tar.gz" | tar xz -C "$RUNNER_TEMP/luals"
+          export VIMRUNTIME="$(nvim --clean --headless -c 'echo $VIMRUNTIME' -c q 2>&1)"
+          "$RUNNER_TEMP/luals/bin/lua-language-server" --check . --checklevel=Warning

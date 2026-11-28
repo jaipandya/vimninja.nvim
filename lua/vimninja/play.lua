@@ -13,7 +13,18 @@ local M = {}
 local ns = vim.api.nvim_create_namespace('vimninja.play')
 local key_ns = vim.api.nvim_create_namespace('vimninja.play.keys')
 
-local FT = { ts = 'typescript', tsx = 'typescriptreact', js = 'javascript', py = 'python', md = 'markdown', go = 'go', rs = 'rust', json = 'json', html = 'html', text = 'text' }
+local FT = {
+  ts = 'typescript',
+  tsx = 'typescriptreact',
+  js = 'javascript',
+  py = 'python',
+  md = 'markdown',
+  go = 'go',
+  rs = 'rust',
+  json = 'json',
+  html = 'html',
+  text = 'text',
+}
 
 ---@class vimninja.Result
 ---@field keys integer
@@ -42,9 +53,7 @@ local FT = { ts = 'typescript', tsx = 'typescriptreact', js = 'javascript', py =
 
 local round = nil ---@type vimninja.Round|nil
 
-function M.active()
-  return round
-end
+function M.active() return round end
 
 --- Stars, as the site gives them.
 function M.stars(keys, par)
@@ -52,20 +61,18 @@ function M.stars(keys, par)
   return eff >= 0.95 and 3 or eff >= 0.7 and 2 or 1
 end
 
-local function plain(note)
-  return (note or ''):gsub('%[%[(.-)%]%]', '%1')
-end
+local function plain(note) return (note or ''):gsub('%[%[(.-)%]%]', '%1') end
 
-local function bar_escape(s)
-  return (s:gsub('%%', '%%%%'))
-end
+local function bar_escape(s) return (s:gsub('%%', '%%%%')) end
 
 local function set_winbar()
   local r = round
   if not r or not vim.api.nvim_win_is_valid(r.win) then return end
   local g = r.goals[r.i]
   -- the goal's own words when it has them (a lesson's instruction, a golf hole's prompt)
-  local what = g.note and plain(g.note) or g.kind == 'move' and 'Move the cursor to the highlighted spot' or 'Match the target →'
+  local what = g.note and plain(g.note)
+    or g.kind == 'move' and 'Move the cursor to the highlighted spot'
+    or 'Match the target →'
   local done = r.done_at and ('  ✓ ' .. r.keys .. (r.keys == 1 and ' key' or ' keys')) or ''
   -- what must always show: where you are and your keys against par; then, as the window allows, what to do, the
   -- round's name, and how to skip or stop (the window is half as wide beside a target)
@@ -75,7 +82,9 @@ local function set_winbar()
   local help = ':VimNinja skip · :q stops'
   local fits = function(...)
     local n = 0
-    for _, s in ipairs({ ... }) do n = n + vim.fn.strdisplaywidth(s) + 3 end
+    for _, s in ipairs({ ... }) do
+      n = n + vim.fn.strdisplaywidth(s) + 3
+    end
     return n + 4 <= width
   end
   -- an instruction too long for the window is shortened, not dropped
@@ -84,14 +93,19 @@ local function set_winbar()
   local show_what = fits(where, score, what)
   local show_title = show_what and fits(r.title, where, score, what)
   local show_help = show_title and fits(r.title, where, score, what, help)
-  local left = '%#VimNinjaBarTitle# ◆ ' .. (show_title and (bar_escape(r.title) .. ' ') or '') .. '%#VimNinjaBar#' .. where .. (show_what and (' · ' .. bar_escape(what)) or '')
-  local right = '%#VimNinjaBarKeys# ' .. bar_escape(score) .. ' ' .. (show_help and ('  %#VimNinjaBarMuted#' .. help .. ' ') or '')
+  local left = '%#VimNinjaBarTitle# ◆ '
+    .. (show_title and (bar_escape(r.title) .. ' ') or '')
+    .. '%#VimNinjaBar#'
+    .. where
+    .. (show_what and (' · ' .. bar_escape(what)) or '')
+  local right = '%#VimNinjaBarKeys# '
+    .. bar_escape(score)
+    .. ' '
+    .. (show_help and ('  %#VimNinjaBarMuted#' .. help .. ' ') or '')
   vim.wo[r.win].winbar = left .. '%=' .. right
 end
 
-local function lines_now()
-  return vim.api.nvim_buf_get_lines(round.buf, 0, -1, false)
-end
+local function lines_now() return vim.api.nvim_buf_get_lines(round.buf, 0, -1, false) end
 
 local function same(a, b)
   if #a ~= #b then return false end
@@ -108,22 +122,32 @@ local function mark_target(g)
   local line, col = g.to[1], g.to[2]
   local text = g.start[line + 1] or ''
   if #text == 0 then
-    vim.api.nvim_buf_set_extmark(round.buf, ns, line, 0, { virt_text = { { ' ', 'VimNinjaTarget' } }, virt_text_pos = 'overlay', priority = 200 })
+    vim.api.nvim_buf_set_extmark(
+      round.buf,
+      ns,
+      line,
+      0,
+      { virt_text = { { ' ', 'VimNinjaTarget' } }, virt_text_pos = 'overlay', priority = 200 }
+    )
   else
     local stop = col + 1
     -- a whole character (multi-byte safe)
     local ok, n = pcall(vim.str_utf_end, text, col + 1)
     if ok and n then stop = col + 1 + n end
-    vim.api.nvim_buf_set_extmark(round.buf, ns, line, col, { end_col = math.min(stop, #text), hl_group = 'VimNinjaTarget', priority = 200 })
+    vim.api.nvim_buf_set_extmark(
+      round.buf,
+      ns,
+      line,
+      col,
+      { end_col = math.min(stop, #text), hl_group = 'VimNinjaTarget', priority = 200 }
+    )
   end
   vim.api.nvim_buf_set_extmark(round.buf, ns, line, 0, { sign_text = '◆', sign_hl_group = 'VimNinjaIcon' })
 end
 
 local function close_target()
   local r = round
-  if r.twin and vim.api.nvim_win_is_valid(r.twin) then
-    pcall(vim.api.nvim_win_close, r.twin, true)
-  end
+  if r.twin and vim.api.nvim_win_is_valid(r.twin) then pcall(vim.api.nvim_win_close, r.twin, true) end
   r.twin, r.tbuf = nil, nil
   if vim.api.nvim_win_is_valid(r.win) then vim.api.nvim_win_call(r.win, function() vim.cmd('silent! diffoff') end) end
 end
@@ -244,7 +268,7 @@ local function cleanup()
   vim.on_key(nil, key_ns)
   pcall(vim.api.nvim_del_augroup_by_id, r.group)
   if r.tab and vim.api.nvim_tabpage_is_valid(r.tab) and #vim.api.nvim_list_tabpages() > 1 then
-    pcall(vim.cmd, 'tabclose ' .. vim.api.nvim_tabpage_get_number(r.tab))
+    pcall(vim.api.nvim_command, 'tabclose ' .. vim.api.nvim_tabpage_get_number(r.tab))
   end
 end
 
@@ -260,7 +284,9 @@ end
 --- Skip the goal in front (it counts as not done).
 function M.skip()
   local r = round
-  if not r then return vim.notify('VimNinja: no round is being played.', vim.log.levels.INFO, { title = 'VimNinja' }) end
+  if not r then
+    return vim.notify('VimNinja: no round is being played.', vim.log.levels.INFO, { title = 'VimNinja' })
+  end
   local g = r.goals[r.i]
   r.results[#r.results + 1] = { keys = r.keys, par = g.par, stars = 0, skipped = true, goal = g }
   if r.i < #r.goals then
@@ -318,7 +344,11 @@ function M.start(opts)
   vim.api.nvim_create_autocmd('BufWipeout', {
     group = round.group,
     buffer = buf,
-    callback = function() vim.schedule(function() if round and round.buf == buf then finish() end end) end,
+    callback = function()
+      vim.schedule(function()
+        if round and round.buf == buf then finish() end
+      end)
+    end,
   })
   load_goal()
 end

@@ -23,15 +23,23 @@ t.it('saves and loads counts and choices', function()
   t.eq(true, store.tip('ko').got_it)
 end)
 
-t.it('lives in Neovim\'s state folder, never the config or the project', function()
-  t.truthy(store.path():find(vim.fn.stdpath('state'), 1, true) == 1)
-end)
+t.it(
+  "lives in Neovim's state folder, never the config or the project",
+  function() t.truthy(store.path():find(vim.fn.stdpath('state'), 1, true) == 1) end
+)
 
 t.it('keeps two months', function()
-  write({ v = 1, days = { [store.today(os.time() - 90 * 86400)] = { ko = 1 }, [store.today()] = { ko = 1 } }, tips = {}, last_tip_at = 0 })
+  write({
+    v = 1,
+    days = { [store.today(os.time() - 90 * 86400)] = { ko = 1 }, [store.today()] = { ko = 1 } },
+    tips = {},
+    last_tip_at = 0,
+  })
   store.load()
   local n = 0
-  for _ in pairs(store.data.days) do n = n + 1 end
+  for _ in pairs(store.data.days) do
+    n = n + 1
+  end
   t.eq(1, n)
 end)
 

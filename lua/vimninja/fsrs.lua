@@ -7,19 +7,11 @@ local DAY = 86400000
 local RETENTION = 0.9
 local S0 = { [1] = 0.4, [2] = 1.2, [3] = 3, [4] = 8 }
 
-local function clamp(x, lo, hi)
-  return math.min(hi, math.max(lo, x))
-end
-local function d0(g)
-  return clamp(5.5 - (g - 3) * 1.5, 1, 10)
-end
-local function interval(s)
-  return 9 * s * (1 / RETENTION - 1)
-end
+local function clamp(x, lo, hi) return math.min(hi, math.max(lo, x)) end
+local function d0(g) return clamp(5.5 - (g - 3) * 1.5, 1, 10) end
+local function interval(s) return 9 * s * (1 / RETENTION - 1) end
 
-function M.retrievability(stability, days)
-  return (1 + days / (9 * stability)) ^ -1
-end
+function M.retrievability(stability, days) return (1 + days / (9 * stability)) ^ -1 end
 
 ---@class vimninja.Card
 ---@field stability number
@@ -34,7 +26,14 @@ end
 ---@return vimninja.Card
 function M.new_card(g, now)
   local s = S0[g]
-  return { stability = s, difficulty = d0(g), due = now + interval(s) * DAY, last = now, lapses = g == 1 and 1 or 0, reps = 1 }
+  return {
+    stability = s,
+    difficulty = d0(g),
+    due = now + interval(s) * DAY,
+    last = now,
+    lapses = g == 1 and 1 or 0,
+    reps = 1,
+  }
 end
 
 ---@param card vimninja.Card|nil
@@ -50,12 +49,24 @@ function M.review(card, g, now)
   if g == 1 then
     s = math.min(card.stability, 2 * d ^ -0.2 * ((card.stability + 1) ^ 0.3 - 1) * math.exp(1.5 * (1 - r)))
   else
-    local growth = math.exp(1.5) * (11 - d) * card.stability ^ -0.12 * (math.exp(1 - r) - 1) * (g == 2 and 0.6 or 1) * (g == 4 and 1.3 or 1)
+    local growth = math.exp(1.5)
+      * (11 - d)
+      * card.stability ^ -0.12
+      * (math.exp(1 - r) - 1)
+      * (g == 2 and 0.6 or 1)
+      * (g == 4 and 1.3 or 1)
     s = card.stability * (1 + growth)
   end
   s = clamp(s, 0.1, 3650)
   local difficulty = clamp(0.9 * (d - 0.8 * (g - 3)) + 0.1 * d0(4), 1, 10)
-  return { stability = s, difficulty = difficulty, due = now + interval(s) * DAY, last = now, lapses = card.lapses + (g == 1 and 1 or 0), reps = card.reps + 1 }
+  return {
+    stability = s,
+    difficulty = difficulty,
+    due = now + interval(s) * DAY,
+    last = now,
+    lapses = card.lapses + (g == 1 and 1 or 0),
+    reps = card.reps + 1,
+  }
 end
 
 --- "Put it back in my review": reviewed as forgotten, and due now (not in a few hours), since the learner asked.

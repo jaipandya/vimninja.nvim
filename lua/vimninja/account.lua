@@ -20,9 +20,7 @@ local M = {}
 
 local cached = nil ---@type vimninja.Account|false|nil
 
-function M.path()
-  return vim.fs.joinpath(vim.fn.stdpath('data'), 'vimninja', 'account.json')
-end
+function M.path() return vim.fs.joinpath(vim.fn.stdpath('data'), 'vimninja', 'account.json') end
 
 ---@return vimninja.Account|nil
 function M.get()
@@ -54,9 +52,7 @@ local function save(a)
   vim.uv.fs_chmod(path, tonumber('600', 8))
 end
 
-function M.forget()
-  save(nil)
-end
+function M.forget() save(nil) end
 
 --- The browser, unless the tests said not to open one.
 local function open(url)
@@ -74,12 +70,13 @@ end
 ---@field state 'starting'|'waiting'|'done'|'failed'|'cancelled'
 ---@field message string|nil
 ---@field cancel fun()
+---@field opened? boolean   the browser opened the approval page
 
 --- Connect: a code, the approval page, then waiting for the claim. `on` hears every change (the panel redraws).
 ---@param on fun(c: vimninja.Connecting)
 ---@return vimninja.Connecting
 function M.connect(on)
-  local c = { state = 'starting' } ---@type vimninja.Connecting
+  local c = { state = 'starting', cancel = function() end } ---@type vimninja.Connecting
   local timer = nil ---@type uv.uv_timer_t|nil
   local function stop()
     if timer then
@@ -104,7 +101,12 @@ function M.connect(on)
   net.post('start', { browser = 'neovim' }, nil, function(status, data)
     if c.state ~= 'starting' then return end
     if status ~= 200 or not data or type(data.device) ~= 'string' then
-      return set('failed', status == 0 and 'vimninja.com didn’t answer. Check your connection and try again.' or status == 429 and 'Too many tries. Wait a minute and try again.' or ('vimninja.com said no (' .. status .. '). Try again in a moment.'))
+      return set(
+        'failed',
+        status == 0 and 'vimninja.com didn’t answer. Check your connection and try again.'
+          or status == 429 and 'Too many tries. Wait a minute and try again.'
+          or ('vimninja.com said no (' .. status .. '). Try again in a moment.')
+      )
     end
     c.code = data.code
     c.url = ('%s/connect?code=%s&utm_source=neovim&utm_medium=plugin&utm_content=connect'):format(net.site(), data.code)
@@ -114,25 +116,35 @@ function M.connect(on)
     local busy = false
     timer = assert(vim.uv.new_timer())
     local every = math.max(2, tonumber(data.interval) or 3) * 1000
-    timer:start(every, every, vim.schedule_wrap(function()
-      if c.state ~= 'waiting' or busy then return end
-      if deadline > 0 and os.time() > deadline then return set('failed', 'The code ran out (they last ten minutes). Connect again for a new one.') end
-      busy = true
-      net.post('claim', { device = data.device }, nil, function(s, d)
-        busy = false
-        if c.state ~= 'waiting' then return end
-        if s == 200 and d and type(d.token) == 'string' then
-          -- the name, for :VimNinja to say who it's connected as
-          net.post('sync', {}, d.token, function(s2, d2)
-            save({ token = d.token, name = (s2 == 200 and d2 and type(d2.name) == 'string' and d2.name ~= '') and d2.name or 'your account', connected_at = os.time() })
-            set('done')
-          end)
-        elseif s == 410 then
-          set('failed', 'The code ran out or was already used. Connect again for a new one.')
+    timer:start(
+      every,
+      every,
+      vim.schedule_wrap(function()
+        if c.state ~= 'waiting' or busy then return end
+        if deadline > 0 and os.time() > deadline then
+          return set('failed', 'The code ran out (they last ten minutes). Connect again for a new one.')
         end
-        -- 202 (not approved yet), 429 or no answer: ask again at the next tick
+        busy = true
+        net.post('claim', { device = data.device }, nil, function(s, d)
+          busy = false
+          if c.state ~= 'waiting' then return end
+          if s == 200 and d and type(d.token) == 'string' then
+            -- the name, for :VimNinja to say who it's connected as
+            net.post('sync', {}, d.token, function(s2, d2)
+              save({
+                token = d.token,
+                name = (s2 == 200 and d2 and type(d2.name) == 'string' and d2.name ~= '') and d2.name or 'your account',
+                connected_at = os.time(),
+              })
+              set('done')
+            end)
+          elseif s == 410 then
+            set('failed', 'The code ran out or was already used. Connect again for a new one.')
+          end
+          -- 202 (not approved yet), 429 or no answer: ask again at the next tick
+        end)
       end)
-    end))
+    )
   end)
   return c
 end
@@ -176,7 +188,12 @@ function M.add_to_review(commands, cb)
     net.post('sync', { cards = cards }, a.token, function(s2)
       if gone(s2) then return end
       if s2 ~= 200 then return cb(false, 'That didn’t go through. Try again in a moment.') end
-      cb(true, table.concat(commands, ' ') .. (#commands == 1 and ' is' or ' are') .. ' in your daily review now, on vimninja.com.')
+      cb(
+        true,
+        table.concat(commands, ' ')
+          .. (#commands == 1 and ' is' or ' are')
+          .. ' in your daily review now, on vimninja.com.'
+      )
     end)
   end)
 end
@@ -194,8 +211,6 @@ function M.push_cards(cards, cb)
 end
 
 -- tests
-function M._reset()
-  cached = nil
-end
+function M._reset() cached = nil end
 
 return M

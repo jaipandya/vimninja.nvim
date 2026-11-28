@@ -13,13 +13,13 @@ function M.file(name)
   io.stdout:write('\n' .. name .. '\n')
 end
 
-function M.before_each(fn)
-  befores[#befores + 1] = fn
-end
+function M.before_each(fn) befores[#befores + 1] = fn end
 
 function M.it(name, fn)
   current = name
-  for _, b in ipairs(befores) do b() end
+  for _, b in ipairs(befores) do
+    b()
+  end
   local ok, err = xpcall(fn, debug.traceback)
   if ok then
     passed = passed + 1
@@ -31,9 +31,7 @@ function M.it(name, fn)
   end
 end
 
-local function show(v)
-  return type(v) == 'string' and string.format('%q', v) or vim.inspect(v)
-end
+local function show(v) return type(v) == 'string' and string.format('%q', v) or vim.inspect(v) end
 
 function M.eq(want, got, what)
   if not vim.deep_equal(want, got) then
@@ -47,14 +45,14 @@ end
 
 function M.report()
   io.stdout:write(('\n%d passed, %d failed\n'):format(passed, failed))
-  for _, f in ipairs(failures) do io.stdout:write('\n' .. f .. '\n') end
+  for _, f in ipairs(failures) do
+    io.stdout:write('\n' .. f .. '\n')
+  end
   return failed
 end
 
 --- Type keys as the user would (Vim notation), executed right away.
-function M.type(keys)
-  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), 'xt', false)
-end
+function M.type(keys) vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), 'xt', false) end
 
 --- A fresh, normal file buffer with some text, cursor on line 1.
 function M.buffer(lines)
@@ -65,8 +63,18 @@ function M.buffer(lines)
     'one two three four five',
     'alpha beta gamma',
     'xxxx yyyy',
-    'line four', 'line five', 'line six', 'line seven', 'line eight', 'line nine', 'line ten',
-    'line eleven', 'line twelve', 'line thirteen', 'line fourteen', 'line fifteen',
+    'line four',
+    'line five',
+    'line six',
+    'line seven',
+    'line eight',
+    'line nine',
+    'line ten',
+    'line eleven',
+    'line twelve',
+    'line thirteen',
+    'line fourteen',
+    'line fifteen',
   })
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
 end

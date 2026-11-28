@@ -1,0 +1,37 @@
+name: LuaRocks
+
+# A tag (vX.Y.Z) publishes that version to luarocks.org, for rocks.nvim and other LuaRocks-based installs.
+# Needs the repository secret LUX_API_KEY (an API key from luarocks.org); without it, the upload is skipped.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  luarocks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is there a luarocks.org key?
+        id: key
+        run: echo "set=${{ secrets.LUX_API_KEY != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: lumen-oss/luarocks-tag-release@v9
+        if: steps.key.outputs.set == 'true' || github.event_name == 'pull_request'
+        env:
+          LUX_API_KEY: ${{ secrets.LUX_API_KEY }}
+        with:
+          summary: A Vim coach for Neovim that spots slow habits as you edit and shows the faster way
+          detailed_description: |
+            Watches how you edit with vim.on_key (it never maps a key) and, when you pause after something slow,
+            shows the faster way and the free lesson that teaches it. Plus a daily review, the free lessons and
+            Vim golf, played in a tab of your own Neovim.
+          license: MIT (the course content in data/ is all rights reserved, see data/LICENSE)
+          labels: |
+            neovim
+            vim
+          copy_directories: |
+            {{ neovim.plugin.dirs }}
+            data

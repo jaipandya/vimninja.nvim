@@ -8,9 +8,7 @@ local store = require('vimninja.store')
 local ui = require('vimninja.ui')
 
 local shown = {}
-ui.hint = function(def, title, try, first)
-  shown[#shown + 1] = { id = def.id, title = title, try = try, first = first }
-end
+ui.hint = function(def, title, try, first) shown[#shown + 1] = { id = def.id, title = title, try = try, first = first } end
 
 local function fresh()
   os.remove(store.path())
@@ -37,7 +35,9 @@ t.before_each(fresh)
 local function found(k)
   t.type(k)
   local out = {}
-  for _, m in ipairs(keys.take()) do out[#out + 1] = m.id end
+  for _, m in ipairs(keys.take()) do
+    out[#out + 1] = m.id
+  end
   table.sort(out)
   return out
 end
@@ -55,9 +55,10 @@ t.it('a count first is the good habit', function()
   t.eq({}, found('8j'))
 end)
 
-t.it('text typed in Insert mode is never a habit', function()
-  t.eq({}, found('ikosher dollar xxxx jjjjjj llll<Esc>'))
-end)
+t.it(
+  'text typed in Insert mode is never a habit',
+  function() t.eq({}, found('ikosher dollar xxxx jjjjjj llll<Esc>')) end
+)
 
 t.it('the command line and searches are never habits', function()
   t.eq({}, found(':let g:x = "jjjjjj xxx ko"<CR>'))
@@ -82,7 +83,7 @@ t.it('compound habits, typed for real', function()
   t.eq({ 'visual-word' }, found('viwd'))
 end)
 
-t.it('x after f is the f\'s argument, not a delete', function()
+t.it("x after f is the f's argument, not a delete", function()
   t.eq({}, found('fxxx'))
   fresh()
   t.eq({ 'mash-x' }, found('xxx'))
@@ -94,9 +95,10 @@ t.it('a register name or a mark is not a command', function()
   t.eq({}, found('mxjk'))
 end)
 
-t.it('backspacing a word away in Insert mode', function()
-  t.eq({ 'insert-backspace' }, found('Ahello<BS><BS><BS><BS><BS><Esc>'))
-end)
+t.it(
+  'backspacing a word away in Insert mode',
+  function() t.eq({ 'insert-backspace' }, found('Ahello<BS><BS><BS><BS><BS><Esc>')) end
+)
 
 t.it('arrow keys', function()
   t.eq({ 'arrows' }, found('<Down><Down><Down>'))
@@ -234,7 +236,7 @@ t.it('only the suggestions that still work are offered (S taken, cc kept)', func
   t.eq('cc', shown[1].try)
 end)
 
-t.it('a mapping that keeps the key\'s meaning (j -> gj without a count) still counts', function()
+t.it("a mapping that keeps the key's meaning (j -> gj without a count) still counts", function()
   vim.keymap.set('n', 'j', "v:count == 0 ? 'gj' : 'j'", { expr = true })
   t.type('jjjjjjjj')
   coach.analyse()
@@ -242,10 +244,12 @@ t.it('a mapping that keeps the key\'s meaning (j -> gj without a count) still co
   t.eq('8j  or  }', shown[1].try)
 end)
 
-t.it('an error while watching never reaches the user\'s typing; five stop the coach', function()
+t.it("an error while watching never reaches the user's typing; five stop the coach", function()
   local real = keys.feed
   keys.feed = function() error('boom') end
-  for _ = 1, 5 do t.type('j') end
+  for _ = 1, 5 do
+    t.type('j')
+  end
   keys.feed = real
   t.eq(false, coach.watching)
   t.eq(5, coach.errors)
@@ -354,9 +358,7 @@ t.it('a key a plugin reads inside an autocommand is not counted (its replay is)'
   vim.api.nvim_create_autocmd('User', {
     pattern = 'VnProbe',
     once = true,
-    callback = function()
-      seen = keys.feed('d', 'd', 'no', vim.uv.now())
-    end,
+    callback = function() seen = keys.feed('d', 'd', 'no', vim.uv.now()) end,
   })
   vim.api.nvim_exec_autocmds('User', { pattern = 'VnProbe' })
   t.eq(false, seen)
@@ -414,7 +416,7 @@ t.it('another Neovim\'s "got it" holds here too', function()
   t.eq(0, #shown)
 end)
 
-t.it('another Neovim\'s tip counts toward the interval', function()
+t.it("another Neovim's tip counts toward the interval", function()
   require('vimninja.config').set({ interval = 600, pause_ms = 100000 })
   store.load()
   vim.fn.mkdir(vim.fs.dirname(store.path()), 'p')
@@ -424,12 +426,15 @@ t.it('another Neovim\'s tip counts toward the interval', function()
   t.eq(0, #shown)
 end)
 
-t.it('inside VS Code (VSCode Neovim), its file buffers (buftype=acwrite) are watched; elsewhere acwrite is not', function()
-  vim.bo.buftype = 'acwrite'
-  t.eq({}, found('jjjjjjjj'))
-  fresh()
-  vim.g.vscode = true
-  vim.bo.buftype = 'acwrite'
-  t.eq({ 'mash-jk' }, found('jjjjjjjj'))
-  vim.g.vscode = nil
-end)
+t.it(
+  'inside VS Code (VSCode Neovim), its file buffers (buftype=acwrite) are watched; elsewhere acwrite is not',
+  function()
+    vim.bo.buftype = 'acwrite'
+    t.eq({}, found('jjjjjjjj'))
+    fresh()
+    vim.g.vscode = true
+    vim.bo.buftype = 'acwrite'
+    t.eq({ 'mash-jk' }, found('jjjjjjjj'))
+    vim.g.vscode = nil
+  end
+)

@@ -3,14 +3,14 @@ local km = require('vimninja.keymaps')
 
 local function lhs_of(list)
   local out = {}
-  for _, c in ipairs(list) do out[#out + 1] = c.lhs end
+  for _, c in ipairs(list) do
+    out[#out + 1] = c.lhs
+  end
   table.sort(out)
   return out
 end
 
-t.it('a plain config: nothing changed', function()
-  t.eq({}, lhs_of(km.changed()))
-end)
+t.it('a plain config: nothing changed', function() t.eq({}, lhs_of(km.changed())) end)
 
 t.it('keys a config gave another job are listed with both meanings; keys that keep theirs are not', function()
   vim.keymap.set('n', 's', function() end, { desc = 'Flash' })
@@ -36,7 +36,9 @@ end)
 t.it('the round: flash’s jump when s is Flash, and Neovim’s own gcc', function()
   local goals = km.goals()
   local notes = {}
-  for _, g in ipairs(goals) do notes[#notes + 1] = g.note end
+  for _, g in ipairs(goals) do
+    notes[#notes + 1] = g.note
+  end
   t.truthy(table.concat(notes, '\n'):find('Flash', 1, true), 'a flash goal')
   local gcc
   for _, g in ipairs(goals) do

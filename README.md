@@ -5,7 +5,7 @@
 **A Vim coach that lives in your config.**<br>
 It notices the slow way you do something, and once you pause, shows you the faster one.
 
-[![Tests](https://github.com/vimninja/vimninja.nvim/actions/workflows/test.yml/badge.svg)](https://github.com/vimninja/vimninja.nvim/actions/workflows/test.yml)
+[![Tests](https://github.com/jaipandya/vimninja.nvim/actions/workflows/test.yml/badge.svg)](https://github.com/jaipandya/vimninja.nvim/actions/workflows/test.yml)
 ![Neovim 0.10+](https://img.shields.io/badge/Neovim-0.10%2B-57A143?logo=neovim&logoColor=white)
 ![Plain Lua, no dependencies](https://img.shields.io/badge/Lua-no%20dependencies-2C2D72?logo=lua&logoColor=white)
 
@@ -25,7 +25,7 @@ Neovim 0.10 or newer. With [lazy.nvim](https://github.com/folke/lazy.nvim) (Lazy
 plugins:
 
 ```lua
-{ "vimninja/vimninja.nvim", event = "VeryLazy", opts = {} }
+{ "jaipandya/vimninja.nvim", event = "VeryLazy", opts = {} }
 ```
 
 Restart Neovim and run `:checkhealth vimninja`. That's all the setup there is: edit as you always do, and tips come
@@ -41,26 +41,27 @@ VimNinja starts by itself once Neovim has started, so a plugin manager only need
 **vim.pack** (Neovim 0.12+)
 
 ```lua
-vim.pack.add({ "https://github.com/vimninja/vimninja.nvim" })
+vim.pack.add({ "https://github.com/jaipandya/vimninja.nvim" })
 ```
 
 **mini.deps**
 
 ```lua
-MiniDeps.add("vimninja/vimninja.nvim")
+MiniDeps.add("jaipandya/vimninja.nvim")
 ```
 
 **vim-plug**
 
 ```vim
-Plug 'vimninja/vimninja.nvim'
+Plug 'jaipandya/vimninja.nvim'
 ```
 
 **No plugin manager**
 
 ```sh
-git clone https://github.com/vimninja/vimninja.nvim \
+git clone https://github.com/jaipandya/vimninja.nvim \
   ~/.local/share/nvim/site/pack/vimninja/start/vimninja.nvim
+nvim --headless -c 'helptags ALL' -c q    # so :help vimninja finds the help
 ```
 
 To pass options without lazy.nvim's `opts`, set `vim.g.vimninja_autostart = false` and call
@@ -139,7 +140,7 @@ The defaults, so you only write what you change:
 
 ```lua
 {
-  "vimninja/vimninja.nvim",
+  "jaipandya/vimninja.nvim",
   event = "VeryLazy",
   opts = {
     coach = true,     -- watch and suggest
@@ -217,7 +218,7 @@ unlocks every lesson.
 <details>
 <summary><b>Something looks wrong.</b></summary>
 <br>
-Run <code>:checkhealth vimninja</code> first, then <a href="https://github.com/vimninja/vimninja.nvim/issues">open an
+Run <code>:checkhealth vimninja</code> first, then <a href="https://github.com/jaipandya/vimninja.nvim/issues">open an
 issue</a> with what it says and your Neovim version.
 </details>
 
@@ -228,7 +229,12 @@ Plain Lua with no dependencies. The tests run in a headless Neovim:
 ```sh
 nvim --headless --clean -u NONE -l test/run.lua          # all of them
 nvim --headless --clean -u NONE -l test/run.lua coach    # one file
+stylua --check lua plugin test                           # formatting
+lua-language-server --check . --checklevel=Warning       # types (set VIMRUNTIME first)
 ```
+
+Bug reports, ideas and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md). What changed in each version:
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

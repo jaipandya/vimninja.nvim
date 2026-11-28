@@ -1,0 +1,44 @@
+name: Something isn't working
+description: VimNinja for Neovim does something it shouldn't, or doesn't do what it says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for telling us. Please leave out anything private, such as your files, your email address or an account token.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The keys you pressed, if it's about a tip or a round.
+      placeholder: |
+        1. Open a file
+        2. Press j six times, then pause
+        3. …
+  - type: textarea
+    id: health
+    attributes:
+      label: ":checkhealth vimninja"
+      description: Run it and paste what it says.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: nvim
+    attributes:
+      label: Neovim version and system
+      description: The first line of `nvim --version`.
+      placeholder: NVIM v0.11.6 on macOS 15
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your setup
+      description: Your distribution or plugin manager (LazyVim, kickstart, lazy.nvim…), and plugins that read keys or show messages (hardtime, which-key, flash, noice, snacks…).

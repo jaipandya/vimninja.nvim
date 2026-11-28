@@ -25,13 +25,9 @@ local DIGITS = '0123456789'
 ---@field e integer   last byte
 ---@field m table     what the tip text needs
 
-local function before(s, i)
-  return i > 1 and s:sub(i - 1, i - 1) or ''
-end
+local function before(s, i) return i > 1 and s:sub(i - 1, i - 1) or '' end
 
-local function none_of(c, set)
-  return c == '' or not set:find(c, 1, true)
-end
+local function none_of(c, set) return c == '' or not set:find(c, 1, true) end
 
 --- Every non-overlapping occurrence of a plain substring.
 local function each(s, needle, fn)
@@ -57,11 +53,7 @@ end
 
 --- Make a stretch of the string readable in a tip: `A…<Esc>`.
 function M.readable(part)
-  local out = part
-    :gsub('[\128-\255]', '')
-    :gsub('\27', '<Esc>')
-    :gsub('[\5\6\7]+', '…')
-    :gsub('\8', '<BS>')
+  local out = part:gsub('[\128-\255]', ''):gsub('\27', '<Esc>'):gsub('[\5\6\7]+', '…'):gsub('\8', '<BS>')
   return out
 end
 
@@ -73,7 +65,7 @@ M.rules = {
       local i = 1
       while true do
         local a, b = s:find('[\1\2\3\4]+', i)
-        if not a then return end
+        if not a or not b then return end
         if b - a + 1 >= 3 then add(a, b) end
         i = b + 1
       end
@@ -107,7 +99,7 @@ M.rules = {
       local i = 1
       while true do
         local a, b = s:find('\8+', i)
-        if not a then return end
+        if not a or not b then return end
         if b - a + 1 >= 4 then add(a, b) end
         i = b + 1
       end
@@ -115,7 +107,9 @@ M.rules = {
   },
   {
     id = 'dollar-a',
-    find = function(s, add) each(s, '$a', function(a, b) add(a, b) end) end,
+    find = function(s, add)
+      each(s, '$a', function(a, b) add(a, b) end)
+    end,
   },
   {
     id = 'caret-i',
@@ -207,7 +201,11 @@ M.rules = {
           local change = s:sub(i, stop)
           for len = 1, 3 do
             local move = s:sub(stop + 1, stop + len)
-            if #move == len and move:match('^[jkwbnN;]+$') and s:sub(stop + len + 1, stop + len + #change) == change then
+            if
+              #move == len
+              and move:match('^[jkwbnN;]+$')
+              and s:sub(stop + len + 1, stop + len + #change) == change
+            then
               local e = stop + len + #change
               add(i, e, { change = M.readable(change), move = move })
               i, found = e + 1, true
@@ -227,9 +225,7 @@ M.rules = {
 function M.scan(s)
   local out = {}
   for _, r in ipairs(M.rules) do
-    r.find(s, function(a, b, m)
-      out[#out + 1] = { id = r.id, s = a, e = b, m = m or {} }
-    end)
+    r.find(s, function(a, b, m) out[#out + 1] = { id = r.id, s = a, e = b, m = m or {} } end)
   end
   return out
 end

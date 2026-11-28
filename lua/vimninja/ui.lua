@@ -27,10 +27,15 @@ local function set_hl()
     VimNinjaBarMuted = 'Comment',
     VimNinjaTarget = 'IncSearch',
   }
-  for name, to in pairs(link) do vim.api.nvim_set_hl(0, name, { link = to, default = true }) end
+  for name, to in pairs(link) do
+    vim.api.nvim_set_hl(0, name, { link = to, default = true })
+  end
 end
 set_hl()
-vim.api.nvim_create_autocmd('ColorScheme', { group = vim.api.nvim_create_augroup('vimninja.hl', {}), callback = set_hl })
+vim.api.nvim_create_autocmd(
+  'ColorScheme',
+  { group = vim.api.nvim_create_augroup('vimninja.hl', {}), callback = set_hl }
+)
 
 M.ICON = '◆'
 
@@ -46,15 +51,15 @@ local function border()
   return 'rounded'
 end
 
-local function width(s)
-  return vim.fn.strdisplaywidth(s)
-end
+local function width(s) return vim.fn.strdisplaywidth(s) end
 
 --------------------------------------------------------------------------------
 -- Lines made of highlighted pieces
 
 ---@alias vimninja.Piece { [1]: string, [2]?: string }
----@alias vimninja.Line vimninja.Piece[]
+---@class vimninja.Line
+---@field [integer] vimninja.Piece
+---@field keys? string[][]  a row of keys (keyhelp), so a row too wide for the screen can wrap
 
 --- Put lines into a buffer with their highlights.
 ---@param buf integer
@@ -63,7 +68,9 @@ local function paint(buf, lines)
   local text = {}
   for i, line in ipairs(lines) do
     local parts = {}
-    for _, p in ipairs(line) do parts[#parts + 1] = p[1] end
+    for _, p in ipairs(line) do
+      parts[#parts + 1] = p[1]
+    end
     text[i] = table.concat(parts)
   end
   vim.bo[buf].modifiable = true
@@ -102,13 +109,17 @@ end
 ---@return vimninja.Line[]
 function M.para(text, w)
   local out = {}
-  for _, l in ipairs(M.wrap(text, math.min(w or 62, vim.o.columns - 8))) do out[#out + 1] = { { ' ' .. l } } end
+  for _, l in ipairs(M.wrap(text, math.min(w or 62, vim.o.columns - 8))) do
+    out[#out + 1] = { { ' ' .. l } }
+  end
   return out
 end
 
 local function line_width(line)
   local w = 0
-  for _, p in ipairs(line) do w = w + width(p[1]) end
+  for _, p in ipairs(line) do
+    w = w + width(p[1])
+  end
   return w
 end
 
@@ -117,9 +128,14 @@ end
 
 local hint = { win = nil, buf = nil, timer = nil, text = '' } ---@type { win?: integer, buf?: integer, timer?: uv.uv_timer_t, text: string }
 
+--- Is vim.notify still Neovim's own (no notification plugin replaced it)? Neovim's built-in Lua reports its source as
+--- `@vim/_editor.lua` (0.10, 0.11) or `vim/_core/editor` (0.12); a runtime read from disk, as a path in $VIMRUNTIME.
 local function builtin_notify()
   local info = debug.getinfo(vim.notify, 'S')
-  return info and info.source and info.source:find('vim/_editor', 1, true) ~= nil
+  local src = (info and info.source or ''):gsub('^@', '')
+  if src:find('^vim/') then return true end
+  local rt = vim.env.VIMRUNTIME
+  return rt ~= nil and rt ~= '' and vim.startswith(vim.fs.normalize(src), vim.fs.normalize(rt) .. '/')
 end
 
 function M.close_hint()
@@ -134,9 +150,7 @@ function M.close_hint()
 end
 
 --- The current tip, for a statusline (empty when none is showing).
-function M.status()
-  return hint.text
-end
+function M.status() return hint.text end
 
 ---@param def vimninja.TipDef
 --- Inside VS Code (VSCode Neovim: Neovim draws nothing there), the tip goes to VS Code: to VimNinja for VS Code's
@@ -144,7 +158,8 @@ end
 local function hint_in_vscode(def, title, try, first)
   local ok, vscode = pcall(require, 'vscode')
   if not ok then return false end
-  local args = { id = def.id, title = title, try = try, why = def.why, path = def.page.path, page = def.page.title, first = first }
+  local args =
+    { id = def.id, title = title, try = try, why = def.why, path = def.page.path, page = def.page.title, first = first }
   vscode.action('vimninja.nvimTip', {
     args = { args }, -- (a list: the command's arguments)
     restore_selection = false,
@@ -158,9 +173,7 @@ end
 
 --- Columns a notification's line can take without being cut: 40, less in a narrow terminal (a notifier such as
 --- snacks.nvim's is 40% of the screen at most, less its border and padding).
-function M.notify_width()
-  return math.max(20, math.min(40, math.floor(vim.o.columns * 0.4) - 3))
-end
+function M.notify_width() return math.max(20, math.min(40, math.floor(vim.o.columns * 0.4) - 3)) end
 
 function M.hint(def, title, try, first)
   M.close_hint()
@@ -182,7 +195,12 @@ function M.hint(def, title, try, first)
   end
 
   local lines = {
-    { { ' ' .. M.ICON .. ' ', 'VimNinjaIcon' }, { title, 'VimNinjaTitle' }, { '  →  ', 'VimNinjaMuted' }, { try, 'VimNinjaKeys' } },
+    {
+      { ' ' .. M.ICON .. ' ', 'VimNinjaIcon' },
+      { title, 'VimNinjaTitle' },
+      { '  →  ', 'VimNinjaMuted' },
+      { try, 'VimNinjaKeys' },
+    },
     { { ' ' .. def.why } },
     { { ' ' }, { ':VimNinja tip', 'VimNinjaKey' }, { ' for the lesson', 'VimNinjaMuted' } },
   }
@@ -190,10 +208,14 @@ function M.hint(def, title, try, first)
 
   local max = math.max(20, vim.o.columns - 6)
   local w = 0
-  for _, l in ipairs(lines) do w = math.max(w, line_width(l) + 1) end
+  for _, l in ipairs(lines) do
+    w = math.max(w, line_width(l) + 1)
+  end
   w = math.min(w, max)
   local rows = 0
-  for _, l in ipairs(lines) do rows = rows + math.max(1, math.ceil(line_width(l) / w)) end
+  for _, l in ipairs(lines) do
+    rows = rows + math.max(1, math.ceil(line_width(l) / w))
+  end
 
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = 'wipe'
@@ -238,12 +260,110 @@ local function close_panel()
 end
 M.close_panel = close_panel
 
+--- A row of keys too wide for the screen, as several rows: the keys in order, as many to a row as fit `max`, the rows
+--- as even as they can be (never one key left alone on the last row when it can be helped).
+---@param keys string[][]
+---@param max integer
+---@return vimninja.Line[]
+local function keyhelp_rows(keys, max)
+  local function fill(limit)
+    local rows, row = {}, {}
+    for _, k in ipairs(keys) do
+      row[#row + 1] = k
+      if #row > 1 and line_width(M.keyhelp(row)) > limit then
+        table.remove(row)
+        rows[#rows + 1] = M.keyhelp(row)
+        row = { k }
+      end
+    end
+    if #row > 0 then rows[#rows + 1] = M.keyhelp(row) end
+    return rows
+  end
+  local rows = fill(max)
+  for limit = math.ceil(line_width(M.keyhelp(keys)) / #rows), max - 1 do
+    local even = fill(limit)
+    if #even <= #rows then return even end
+  end
+  return rows
+end
+
+--- A line too wide for the screen, wrapped word by word onto rows of `max` columns, each piece keeping its colour.
+--- A line that starts with a label (" Why    ") continues under its text; any other, one space in. Only long pieces
+--- (prose) break between words: a short one ("not watching", "8j  or  }") moves to the next row whole.
+---@param line vimninja.Line
+---@param max integer
+---@return vimninja.Line[]
+local function wrap_line(line, max)
+  local label = #line > 1 and width(line[1][1]) <= 14
+  local indent = label and (' '):rep(width(line[1][1])) or ' '
+  local rows, row, w, pending = {}, {}, 0, ''
+  local function push(text, hl)
+    local last = row[#row]
+    if last and last[2] == hl then
+      last[1] = last[1] .. text
+    else
+      row[#row + 1] = { text, hl }
+    end
+    w = w + width(text)
+  end
+  -- a word (or a whole short piece) after the spaces before it; on a new row when it would pass `max`
+  local function place(spaces, word, hl)
+    pending = pending .. spaces
+    if word == '' then return end
+    if w > #indent and w + width(pending) + width(word) > max then
+      rows[#rows + 1] = row
+      row, w, pending = {}, 0, ''
+      push(indent, nil)
+    end
+    push(pending .. word, hl)
+    pending = ''
+  end
+  for i, p in ipairs(line) do
+    local text, hl = p[1], p[2]
+    if i == 1 and label then
+      push(text, hl)
+    elseif width(vim.trim(text)) <= 24 then
+      local lead, body, trail = text:match('^(%s*)(.-)(%s*)$')
+      place(lead, body, hl)
+      pending = pending .. trail
+    else
+      for spaces, word in text:gmatch('(%s*)(%S+)') do
+        place(spaces, word, hl)
+      end
+      pending = pending .. (text:match('%s*$') or '')
+    end
+  end
+  rows[#rows + 1] = row
+  return rows
+end
+
 local function redraw()
   if not panel or not vim.api.nvim_win_is_valid(panel.win) then return end
-  local lines = panel.render()
+  -- the widest a panel gets; a line wider than that wraps onto more rows (a row of keys, key by key), and the rows
+  -- someone moves between (panel.rows) follow their lines
+  local max = vim.o.columns - 4
+  local lines, rows = {}, {}
+  local source = panel.render()
+  for i, l in ipairs(source) do
+    local from = #lines + 1
+    if line_width(l) + 1 <= max then
+      lines[#lines + 1] = l
+    elseif l.keys then
+      vim.list_extend(lines, keyhelp_rows(l.keys, max - 1))
+    else
+      vim.list_extend(lines, wrap_line(l, max - 1))
+    end
+    -- every row of a wrapped item is that item
+    for r = from, #lines do
+      rows[r] = panel.rows[i]
+    end
+  end
+  panel.rows = rows
   paint(panel.buf, lines)
   local w = 0
-  for _, l in ipairs(lines) do w = math.max(w, line_width(l)) end
+  for _, l in ipairs(lines) do
+    w = math.max(w, line_width(l))
+  end
   w = math.min(math.max(w + 2, 44), vim.o.columns - 4)
   local h = math.min(#lines, vim.o.lines - 6)
   vim.api.nvim_win_set_config(panel.win, {
@@ -257,7 +377,7 @@ end
 M.redraw = redraw
 
 ---@param render fun(): vimninja.Line[]
----@param keys table<string, fun()>
+---@param keys table<string, fun()|nil>
 ---@param opts? { cursorline?: boolean, first_row?: integer, on_close?: fun() }
 local function open_panel(render, keys, opts)
   opts = opts or {}
@@ -283,17 +403,24 @@ local function open_panel(render, keys, opts)
   vim.wo[win].winhighlight = 'Normal:NormalFloat,FloatBorder:FloatBorder,CursorLine:Visual'
   panel = { buf = buf, win = win, render = render, rows = {} }
   redraw()
-  if opts.first_row then pcall(vim.api.nvim_win_set_cursor, win, { opts.first_row, 0 }) end
-  local function map(lhs, fn)
-    vim.keymap.set('n', lhs, fn, { buffer = buf, nowait = true, silent = true })
+  if opts.first_row then
+    -- the first row to move to, where wrapping above it may have put it
+    local first = nil ---@type integer|nil
+    for r in pairs(panel.rows) do
+      first = math.min(first or r, r)
+    end
+    pcall(vim.api.nvim_win_set_cursor, win, { first or opts.first_row, 0 })
   end
+  local function map(lhs, fn) vim.keymap.set('n', lhs, fn, { buffer = buf, nowait = true, silent = true }) end
   local function close()
     if opts.on_close then opts.on_close() end
     close_panel()
   end
   map('q', close)
   map('<Esc>', close)
-  for lhs, fn in pairs(keys) do map(lhs, fn) end
+  for lhs, fn in pairs(keys) do
+    map(lhs, fn)
+  end
   -- leaving the window closes it (but not the panel that replaced it: t and h open another from this one)
   vim.api.nvim_create_autocmd({ 'WinLeave', 'BufLeave' }, {
     buffer = buf,
@@ -332,6 +459,7 @@ function M.keyhelp(pairs_)
     line[#line + 1] = { ' ' .. p[2], 'VimNinjaMuted' }
   end
   table.insert(line, 1, { ' ' })
+  line.keys = pairs_ -- so a row too wide for the screen can wrap (redraw)
   return line
 end
 
@@ -339,12 +467,10 @@ end
 function M.panel(render, keys)
   local k = {}
   for lhs, fn in pairs(keys or {}) do
-    if fn then
-      k[lhs] = function()
-        close_panel()
-        fn()
-      end
-    end
+    if fn then k[lhs] = function()
+      close_panel()
+      fn()
+    end end
   end
   open_panel(render, k)
 end
@@ -352,9 +478,7 @@ end
 --------------------------------------------------------------------------------
 -- :VimNinja tip
 
-local function short_url(path)
-  return 'vimninja.com' .. path
-end
+local function short_url(path) return 'vimninja.com' .. path end
 
 function M.tip()
   local note = nil ---@type string|nil
@@ -363,8 +487,15 @@ function M.tip()
     local def = last and tips.by_id[last.id]
     if not def then
       local lines = { { { '' } }, { { ' No tips yet.', 'VimNinjaTitle' } }, { { '' } } }
-      vim.list_extend(lines, M.para('VimNinja watches how you edit. When it spots a slower way of doing something, it'
-        .. ' suggests the faster one' .. M.every() .. ', and the same tip once a day at most.'))
+      vim.list_extend(
+        lines,
+        M.para(
+          'VimNinja watches how you edit. When it spots a slower way of doing something, it'
+            .. ' suggests the faster one'
+            .. M.every()
+            .. ', and the same tip once a day at most.'
+        )
+      )
       lines[#lines + 1] = { { '' } }
       lines[#lines + 1] = M.keyhelp({ { 'q', 'close' } })
       return lines
@@ -372,7 +503,11 @@ function M.tip()
     local st = store.tip(def.id)
     local lines = {
       { { '' } },
-      { { ' ' .. M.ICON .. ' ', 'VimNinjaIcon' }, { last.title, 'VimNinjaTitle' }, { '   ' .. ago(last.at), 'VimNinjaMuted' } },
+      {
+        { ' ' .. M.ICON .. ' ', 'VimNinjaIcon' },
+        { last.title, 'VimNinjaTitle' },
+        { '   ' .. ago(last.at), 'VimNinjaMuted' },
+      },
       { { '' } },
       { { ' Try    ', 'VimNinjaLabel' }, { last.try, 'VimNinjaKeys' } },
       { { ' Why    ', 'VimNinjaLabel' }, { def.why } },
@@ -380,13 +515,17 @@ function M.tip()
       { { '' } },
     }
     if def.review then
-      table.insert(lines, #lines, { { ' Review ', 'VimNinjaLabel' }, { table.concat(def.review, ' '), 'VimNinjaKeys' }, { '  can go in your daily review on vimninja.com (r)', 'VimNinjaMuted' } })
+      table.insert(lines, #lines, {
+        { ' Review ', 'VimNinjaLabel' },
+        { table.concat(def.review, ' '), 'VimNinjaKeys' },
+        { '  can go in your daily review on vimninja.com (r)', 'VimNinjaMuted' },
+      })
     end
     if st.off then
       lines[#lines + 1] = { { ' Not watching for this habit any more.', 'VimNinjaOk' } }
       lines[#lines + 1] = { { '' } }
     elseif st.got_it then
-      lines[#lines + 1] = { { ' Got it: this tip won\'t show again. Still counted in :VimNinja habits.', 'VimNinjaOk' } }
+      lines[#lines + 1] = { { " Got it: this tip won't show again. Still counted in :VimNinja habits.", 'VimNinjaOk' } }
       lines[#lines + 1] = { { '' } }
     end
     if note then
@@ -467,15 +606,24 @@ function M.habits()
     }
     panel.rows = {}
     if #list == 0 then
-      vim.list_extend(lines, M.para('Nothing yet. Keep editing: when VimNinja spots a slower way of doing something, it counts it here, with the faster way.'))
+      vim.list_extend(
+        lines,
+        M.para(
+          'Nothing yet. Keep editing: when VimNinja spots a slower way of doing something, it counts it here, with the faster way.'
+        )
+      )
     else
       local wide = 0
-      for _, it in ipairs(list) do wide = math.max(wide, width(it.def.habit)) end
+      for _, it in ipairs(list) do
+        wide = math.max(wide, width(it.def.habit))
+      end
       for _, it in ipairs(list) do
         local status = it.st.off and 'not watching' or it.st.got_it and 'tip off' or ''
         -- the better way as the tip put it; a habit whose tip hasn't shown yet points at its lesson (o opens it)
         local try, try_hl = it.st.try, 'VimNinjaKeys'
-        if not try then try, try_hl = 'lesson: ' .. it.def.page.title, 'VimNinjaMuted' end
+        if not try then
+          try, try_hl = 'lesson: ' .. it.def.page.title, 'VimNinjaMuted'
+        end
         lines[#lines + 1] = {
           { (' %4s  '):format(it.n > 0 and (it.n .. '×') or ''), 'VimNinjaCount' },
           { it.def.habit .. string.rep(' ', wide - width(it.def.habit)), it.st.off and 'VimNinjaMuted' or nil },
@@ -491,7 +639,13 @@ function M.habits()
       vim.list_extend(lines, M.para(note))
       lines[#lines + 1] = { { '' } }
     end
-    lines[#lines + 1] = M.keyhelp({ { 'o', 'open the lesson' }, { 'g', 'tip on/off' }, { 'x', 'watch on/off' }, { 'r', 'add to my review' }, { 'q', 'close' } })
+    lines[#lines + 1] = M.keyhelp({
+      { 'o', 'open the lesson' },
+      { 'g', 'tip on/off' },
+      { 'x', 'watch on/off' },
+      { 'r', 'add to my review' },
+      { 'q', 'close' },
+    })
     return lines
   end
   local function at_cursor()
@@ -525,7 +679,11 @@ function M.habits()
       redraw()
     end)
   end
-  open_panel(render, { o = open, ['<CR>'] = open, g = toggle('got_it'), x = toggle('off'), r = add }, { cursorline = true, first_row = 4 })
+  open_panel(
+    render,
+    { o = open, ['<CR>'] = open, g = toggle('got_it'), x = toggle('off'), r = add },
+    { cursorline = true, first_row = 4 }
+  )
 end
 
 --------------------------------------------------------------------------------
@@ -538,7 +696,9 @@ function M.home()
     local sum, top, topn = 0, nil, 0
     for id, n in pairs(totals) do
       sum = sum + n
-      if n > topn then top, topn = id, n end
+      if n > topn then
+        top, topn = id, n
+      end
     end
     local state
     if not config.options.coach then
@@ -563,11 +723,25 @@ function M.home()
       lines[#lines + 1] = { { ' Today       ', 'VimNinjaLabel' }, { 'Daily 5 done ✓', 'VimNinjaOk' } }
     else
       local due = practice.due_count(now)
-      lines[#lines + 1] = { { ' Today       ', 'VimNinjaLabel' }, { 'Daily 5', 'VimNinjaKeys' }, { due > 0 and (' · ' .. due .. (due == 1 and ' command' or ' commands') .. ' fading') or ' · two minutes on real code', 'VimNinjaMuted' } }
+      lines[#lines + 1] = {
+        { ' Today       ', 'VimNinjaLabel' },
+        { 'Daily 5', 'VimNinjaKeys' },
+        {
+          due > 0 and (' · ' .. due .. (due == 1 and ' command' or ' commands') .. ' fading')
+            or ' · two minutes on real code',
+          'VimNinjaMuted',
+        },
+      }
     end
     lines[#lines + 1] = { { '' } }
     if last and tips.by_id[last.id] then
-      lines[#lines + 1] = { { ' Last tip    ', 'VimNinjaLabel' }, { last.title }, { '  →  ', 'VimNinjaMuted' }, { last.try, 'VimNinjaKeys' }, { '   ' .. ago(last.at), 'VimNinjaMuted' } }
+      lines[#lines + 1] = {
+        { ' Last tip    ', 'VimNinjaLabel' },
+        { last.title },
+        { '  →  ', 'VimNinjaMuted' },
+        { last.try, 'VimNinjaKeys' },
+        { '   ' .. ago(last.at), 'VimNinjaMuted' },
+      }
     else
       lines[#lines + 1] = { { ' Last tip    ', 'VimNinjaLabel' }, { 'none yet', 'VimNinjaMuted' } }
     end
@@ -583,18 +757,31 @@ function M.home()
     end
     local nxt = practice.next_lesson()
     if not nxt then
-      lines[#lines + 1] = { { ' Learn       ', 'VimNinjaLabel' }, { 'the course is at ' }, { 'vimninja.com', 'VimNinjaKeys' } }
+      lines[#lines + 1] =
+        { { ' Learn       ', 'VimNinjaLabel' }, { 'the course is at ' }, { 'vimninja.com', 'VimNinjaKeys' } }
     elseif nxt.done == nxt.total then
-      lines[#lines + 1] = { { ' Learn       ', 'VimNinjaLabel' }, { 'all ' .. nxt.total .. ' free lessons done ✓', 'VimNinjaOk' }, { '  the rest are on vimninja.com', 'VimNinjaMuted' } }
+      lines[#lines + 1] = {
+        { ' Learn       ', 'VimNinjaLabel' },
+        { 'all ' .. nxt.total .. ' free lessons done ✓', 'VimNinjaOk' },
+        { '  the rest are on vimninja.com', 'VimNinjaMuted' },
+      }
     else
       local part = nxt.parts > 1 and (' · part %d of %d'):format(nxt.part, nxt.parts) or ''
-      lines[#lines + 1] = { { ' Learn       ', 'VimNinjaLabel' }, { 'next: ' }, { nxt.title, 'VimNinjaKeys' }, { part .. ('   %d of %d lessons done'):format(nxt.done, nxt.total), 'VimNinjaMuted' } }
+      lines[#lines + 1] = {
+        { ' Learn       ', 'VimNinjaLabel' },
+        { 'next: ' },
+        { nxt.title, 'VimNinjaKeys' },
+        { part .. ('   %d of %d lessons done'):format(nxt.done, nxt.total), 'VimNinjaMuted' },
+      }
     end
     local acct = require('vimninja.account').get()
     if acct then
       lines[#lines + 1] = { { ' Account     ', 'VimNinjaLabel' }, { 'connected as ' }, { acct.name, 'VimNinjaKeys' } }
     else
-      lines[#lines + 1] = { { ' Account     ', 'VimNinjaLabel' }, { 'not connected: tips can go in your review once you are', 'VimNinjaMuted' } }
+      lines[#lines + 1] = {
+        { ' Account     ', 'VimNinjaLabel' },
+        { 'not connected: tips can go in your review once you are', 'VimNinjaMuted' },
+      }
     end
     lines[#lines + 1] = { { '' } }
     lines[#lines + 1] = M.keyhelp({
@@ -603,14 +790,15 @@ function M.home()
       { 'l', 'learn' },
       { 'g', 'golf' },
       { 'k', 'your keys' },
+      { 'q', 'close' },
     })
+    -- (q on the shorter row: both fit an 80-column terminal)
     lines[#lines + 1] = M.keyhelp({
       { 't', 'last tip' },
       { 'h', 'habits' },
       { 's', coach.paused and 'resume coaching' or 'pause coaching' },
       { 'c', acct and 'disconnect' or 'connect' },
       { 'w', 'vimninja.com' },
-      { 'q', 'close' },
     })
     return lines
   end
@@ -635,7 +823,11 @@ function M.home()
     end,
     k = function() M.keys() end,
     s = function()
-      if coach.paused then coach.resume() else coach.pause() end
+      if coach.paused then
+        coach.resume()
+      else
+        coach.pause()
+      end
       redraw()
     end,
     w = function() open_url('/learn', 'home') end,
@@ -658,19 +850,34 @@ function M.keys()
   local changed = km.changed()
   local goals = km.goals()
   local function render()
-    local lines = { { { '' } }, { { ' Your keys', 'VimNinjaTitle' }, { '   what your config does with Vim’s keys', 'VimNinjaMuted' } }, { { '' } } }
+    local lines = {
+      { { '' } },
+      { { ' Your keys', 'VimNinjaTitle' }, { '   what your config does with Vim’s keys', 'VimNinjaMuted' } },
+      { { '' } },
+    }
     if #changed == 0 then
-      vim.list_extend(lines, M.para('Your config keeps Vim’s keys as Vim has them: everything the course teaches works as taught.'))
+      vim.list_extend(
+        lines,
+        M.para('Your config keeps Vim’s keys as Vim has them: everything the course teaches works as taught.')
+      )
     else
       local wide = 0
-      for _, c in ipairs(changed) do wide = math.max(wide, width(c.lhs)) end
+      for _, c in ipairs(changed) do
+        wide = math.max(wide, width(c.lhs))
+      end
       lines[#lines + 1] = { { ' ' .. string.rep(' ', wide) .. '   ', 'VimNinjaLabel' }, { 'in Vim', 'VimNinjaLabel' } }
       for _, c in ipairs(changed) do
-        lines[#lines + 1] = { { ' ' .. c.lhs .. string.rep(' ', wide - width(c.lhs)), 'VimNinjaKeys' }, { '   ' .. c.vim, 'VimNinjaMuted' } }
+        lines[#lines + 1] = {
+          { ' ' .. c.lhs .. string.rep(' ', wide - width(c.lhs)), 'VimNinjaKeys' },
+          { '   ' .. c.vim, 'VimNinjaMuted' },
+        }
         lines[#lines + 1] = { { ' ' .. string.rep(' ', wide) .. '   → ', 'VimNinjaLabel' }, { c.now } }
       end
       lines[#lines + 1] = { { '' } }
-      vim.list_extend(lines, M.para('When a lesson teaches one of these, it means Vim’s; in your files it does what your config says.'))
+      vim.list_extend(
+        lines,
+        M.para('When a lesson teaches one of these, it means Vim’s; in your files it does what your config says.')
+      )
     end
     lines[#lines + 1] = { { '' } }
     local keys_ = {}
@@ -680,22 +887,24 @@ function M.keys()
     return lines
   end
   open_panel(render, {
-    p = #goals > 0 and function()
-      close_panel()
-      local function round()
-        require('vimninja.play').start({
-          title = 'Your keys',
-          goals = goals,
-          on_done = function(results)
-            require('vimninja.practice').card('Your keys', results, {
-              footer = 'These are your config’s keys: the course teaches Vim’s, so its lessons won’t practise them.',
-              again = round,
+    p = #goals > 0
+        and function()
+          close_panel()
+          local function round()
+            require('vimninja.play').start({
+              title = 'Your keys',
+              goals = goals,
+              on_done = function(results)
+                require('vimninja.practice').card('Your keys', results, {
+                  footer = 'These are your config’s keys: the course teaches Vim’s, so its lessons won’t practise them.',
+                  again = round,
+                })
+              end,
             })
-          end,
-        })
-      end
-      round()
-    end or nil,
+          end
+          round()
+        end
+      or nil,
   })
 end
 
@@ -705,7 +914,11 @@ end
 function M.connect()
   local account = require('vimninja.account')
   if account.get() then
-    vim.notify('VimNinja is connected as ' .. account.get().name .. '. :VimNinja disconnect to stop.', vim.log.levels.INFO, { title = 'VimNinja' })
+    vim.notify(
+      'VimNinja is connected as ' .. account.get().name .. '. :VimNinja disconnect to stop.',
+      vim.log.levels.INFO,
+      { title = 'VimNinja' }
+    )
     return
   end
   local c = nil ---@type vimninja.Connecting|nil
@@ -716,14 +929,23 @@ function M.connect()
     elseif c.state == 'waiting' then
       lines[#lines + 1] = { { '   ' .. c.code .. '   ', 'VimNinjaKeys' } }
       lines[#lines + 1] = { { '' } }
-      vim.list_extend(lines, M.para((c.opened and 'Your browser opened vimninja.com/connect. ' or 'Open ' .. c.url .. ' in your browser. ')
-        .. 'Check it shows this same code, then press Connect there, signed in. This finishes on its own.'))
+      vim.list_extend(
+        lines,
+        M.para(
+          (c.opened and 'Your browser opened vimninja.com/connect. ' or 'Open ' .. c.url .. ' in your browser. ')
+            .. 'Check it shows this same code, then press Connect there, signed in. This finishes on its own.'
+        )
+      )
       lines[#lines + 1] = { { '' } }
       lines[#lines + 1] = { { ' Waiting for you to approve it…', 'VimNinjaMuted' } }
     elseif c.state == 'done' then
-      lines[#lines + 1] = { { ' Connected as ', 'VimNinjaOk' }, { (account.get() or {}).name or 'your account', 'VimNinjaOk' } }
+      lines[#lines + 1] =
+        { { ' Connected as ', 'VimNinjaOk' }, { (account.get() or {}).name or 'your account', 'VimNinjaOk' } }
       lines[#lines + 1] = { { '' } }
-      vim.list_extend(lines, M.para('In :VimNinja tip and :VimNinja habits, r now puts a command in your daily review on vimninja.com.'))
+      vim.list_extend(
+        lines,
+        M.para('In :VimNinja tip and :VimNinja habits, r now puts a command in your daily review on vimninja.com.')
+      )
     elseif c.state == 'failed' then
       vim.list_extend(lines, M.para(c.message or 'That didn’t work. Try again in a moment.'))
     else
@@ -735,13 +957,19 @@ function M.connect()
     lines[#lines + 1] = M.keyhelp({ { 'q', (c and c.state == 'waiting') and 'stop' or 'close' } })
     return lines
   end
-  open_panel(render, {}, { on_close = function()
-    if c then c.cancel() end
-  end })
+  open_panel(render, {}, {
+    on_close = function()
+      if c then c.cancel() end
+    end,
+  })
   c = account.connect(function(state)
     -- the panel closed while waiting, and it went through: say so
     if state.state == 'done' and not (panel and panel.render == render) then
-      vim.notify('VimNinja is connected as ' .. ((account.get() or {}).name or 'your account') .. '.', vim.log.levels.INFO, { title = 'VimNinja' })
+      vim.notify(
+        'VimNinja is connected as ' .. ((account.get() or {}).name or 'your account') .. '.',
+        vim.log.levels.INFO,
+        { title = 'VimNinja' }
+      )
     end
     redraw()
   end)

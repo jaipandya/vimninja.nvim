@@ -2,9 +2,11 @@ if vim.g.loaded_vimninja then return end
 vim.g.loaded_vimninja = true
 
 if vim.fn.has('nvim-0.10') == 0 then
-  vim.api.nvim_create_user_command('VimNinja', function()
-    vim.notify('VimNinja needs Neovim 0.10 or newer.', vim.log.levels.WARN)
-  end, {})
+  vim.api.nvim_create_user_command(
+    'VimNinja',
+    function() vim.notify('VimNinja needs Neovim 0.10 or newer.', vim.log.levels.WARN) end,
+    {}
+  )
   return
 end
 

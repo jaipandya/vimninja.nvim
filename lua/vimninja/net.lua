@@ -9,9 +9,7 @@ function M.site()
   return (s and s ~= '') and s:gsub('/+$', '') or 'https://www.vimninja.com'
 end
 
-function M.has_curl()
-  return vim.fn.executable('curl') == 1
-end
+function M.has_curl() return vim.fn.executable('curl') == 1 end
 
 ---@param path string        e.g. 'start' (under /api/ext/v1/)
 ---@param body table
@@ -21,11 +19,20 @@ function M.post(path, body, token, cb)
   local done = vim.schedule_wrap(cb)
   if not M.has_curl() then return done(0, nil) end
   local args = {
-    'curl', '-sS', '--max-time', '20', '-X', 'POST',
-    '-H', 'content-type: application/json',
-    '-H', 'x-vimninja-client: neovim',
-    '--data-binary', '@-',
-    '-w', '\n%{http_code}',
+    'curl',
+    '-sS',
+    '--max-time',
+    '20',
+    '-X',
+    'POST',
+    '-H',
+    'content-type: application/json',
+    '-H',
+    'x-vimninja-client: neovim',
+    '--data-binary',
+    '@-',
+    '-w',
+    '\n%{http_code}',
     M.site() .. '/api/ext/v1/' .. path,
   }
   if token then

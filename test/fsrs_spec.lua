@@ -7,7 +7,9 @@ local DAY, t0 = 86400000, 1.8e12
 
 local function close(want, got, what)
   for k, v in pairs(want) do
-    if math.abs(v - got[k]) > 1e-6 * math.max(1, math.abs(v)) then error(('%s.%s: want %s, got %s'):format(what, k, v, got[k]), 2) end
+    if math.abs(v - got[k]) > 1e-6 * math.max(1, math.abs(v)) then
+      error(('%s.%s: want %s, got %s'):format(what, k, v, got[k]), 2)
+    end
   end
 end
 

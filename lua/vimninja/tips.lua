@@ -143,7 +143,7 @@ M.list = {
     id = 'visual-word',
     habit = 'Select a word, then act on it',
     try = function(m) return { { m.op .. 'iw', m.op .. 'iw' } } end,
-    why = 'An operator on a text object can be repeated with . and a selection can\'t.',
+    why = "An operator on a text object can be repeated with . and a selection can't.",
     page = P.delete_word,
   },
   {
@@ -166,7 +166,9 @@ M.list = {
 
 ---@type table<string, vimninja.TipDef>
 M.by_id = {}
-for _, t in ipairs(M.list) do M.by_id[t.id] = t end
+for _, t in ipairs(M.list) do
+  M.by_id[t.id] = t
+end
 
 M.site = 'https://www.vimninja.com'
 
