@@ -44,6 +44,12 @@ VimNinja starts by itself once Neovim has started, so a plugin manager only need
 vim.pack.add({ "https://github.com/jaipandya/vimninja.nvim" })
 ```
 
+**rocks.nvim** ([LuaRocks](https://luarocks.org/modules/jaipandya/vimninja.nvim))
+
+```vim
+:Rocks install vimninja.nvim
+```
+
 **mini.deps**
 
 ```lua

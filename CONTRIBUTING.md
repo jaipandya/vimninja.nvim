@@ -33,4 +33,5 @@ CI runs all three, the tests on Neovim 0.10.4, stable and nightly.
 ## Releases
 
 Versions follow [SemVer](https://semver.org). Each is tagged `vX.Y.Z`, has a GitHub release and an entry in
-[CHANGELOG.md](CHANGELOG.md).
+[CHANGELOG.md](CHANGELOG.md), and goes to [LuaRocks](https://luarocks.org/modules/jaipandya/vimninja.nvim) for
+rocks.nvim.
