@@ -50,6 +50,7 @@ end
 function M.title(def, m)
   if m.count and m.key then return ('%s × %d'):format(m.key, m.count) end
   if m.count and def.id == 'mash-x' then return ('x × %d'):format(m.count) end
+  if m.count and def.id == 'dd-again' then return ('dd × %d'):format(m.count) end
   return def.habit
 end
 
@@ -57,6 +58,15 @@ end
 function M.hardtime_active()
   local ht = package.loaded['hardtime']
   return type(ht) == 'table' and ht.is_plugin_enabled == true
+end
+
+--- Does another coach running in this Neovim hint at this habit itself? Some habits only in some forms (the match
+--- says so).
+---@param def vimninja.TipDef
+---@param m table
+function M.defers(def, m)
+  if m.defer ~= nil then return m.defer == true end
+  return def.defer == true
 end
 
 local function rule_on(id)
@@ -80,7 +90,7 @@ function M.consider(found, now)
         store.count(f.id)
         local st = store.tip(f.id)
         st.try = try
-        if not st.got_it and st.shown ~= today and not (def.hardtime and M.hardtime_active()) then
+        if not st.got_it and st.shown ~= today and not (M.defers(def, f.m) and M.hardtime_active()) then
           best = { def = def, try = try, title = M.title(def, f.m), e = f.e }
         end
       end
@@ -154,10 +164,17 @@ local function fail(err)
   end
 end
 
+local active_checked = -math.huge -- when (vim.uv.now()) today was last marked as a day you edited
+
 local function on_key(key, typed)
   if M.paused or typed == nil or typed == '' then return end
   if vim.fn.reg_executing() ~= '' then return end
   if not editing_buffer() then return end
+  local now_ms = vim.uv.now()
+  if now_ms - active_checked > 60000 then
+    active_checked = now_ms
+    pcall(store.mark_active)
+  end
   local ok, res = pcall(keys.feed, key, typed, vim.api.nvim_get_mode().mode, vim.uv.now())
   if not ok then return fail(res) end
   -- every key restarts the wait (not only keys that changed the string): look only once the user pauses

@@ -13,6 +13,9 @@ local SAME_JOB = {
   ['/flash'] = { f = true, F = true, t = true, T = true, [';'] = true, [','] = true },
 }
 
+-- a key whose suggestion needs it to mean this (Neovim's Y is y$; with that mapping removed, Y is yy again)
+local MEANS = { Y = 'y$' }
+
 local cache = {} ---@type table<string, boolean>
 local cached_at = 0
 
@@ -30,6 +33,8 @@ function M.keeps_meaning(map, lhs)
     if lhs:sub(1, 1) == '<' and map.rhs:lower():find(lhs:lower(), 1, true) then return true end
   end
   if map.desc and PASS_DESC[map.desc] then return true end
+  -- Neovim's own mappings (Y is y$, & is :&&): what the key means in Neovim
+  if type(map.desc) == 'string' and map.desc:match('^:help %S+%-default$') then return true end
   local src = source(map.callback)
   for _, p in ipairs(PASS_SOURCE) do
     if src:find(p, 1, true) then return true end
@@ -50,7 +55,17 @@ function M.taken(lhs, mode)
   local k = mode .. '\0' .. lhs
   if cache[k] == nil then
     local ok, map = pcall(vim.fn.maparg, lhs, mode, false, true)
-    cache[k] = ok and not M.keeps_meaning(map, lhs) or false
+    if MEANS[lhs] and mode == 'n' then
+      -- Neovim's own mapping, or a counter wrapped round it (which-key style, desc which_key_ignore): still y$
+      local wrapped = ok
+        and type(map) == 'table'
+        and not vim.tbl_isempty(map)
+        and map.rhs ~= MEANS[lhs]
+        and M.keeps_meaning(map, lhs)
+      cache[k] = not (ok and type(map) == 'table' and (map.rhs == MEANS[lhs] or wrapped))
+    else
+      cache[k] = ok and not M.keeps_meaning(map, lhs) or false
+    end
   end
   return cache[k]
 end

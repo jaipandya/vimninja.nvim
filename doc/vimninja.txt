@@ -143,9 +143,40 @@ cl                 cl                            s
 visual-word        select a word, then d c y     diw ciw yiw
 esc-i-hop          Esc, step right, i            a
 use-dot            the same change, again        .
+y-dollar           y$                            Y (in Neovim, Y is y$)
+j-shift-o          j then O                      o
+find-step          f then a step back, t then a  t{char}, f{char}
+                   step on (and F, T)
+visual-motion      v, a motion or a text         dt{char} ci( yi"
+                   object, then d c y
+visual-lines       V, then j k or G, then an     dj d3j >k dG
+                   operator
+delete-insert      d, a motion, then i (or D     ct{char} ci" C
+                   then a)
+back-then-word     b inside a word, then cw ce   ciw diw yiw
+                   de ye
+replace-char       one character swapped with    r{char}
+                   s, cl, or x then i
+dd-again           dd three times or more        3dd, or dd..
+a-enter            A (or $a), then Enter         o
+mash-word          w b e (W B E) five times or   5w, or f{char}
+                   more
+
+A habit is only spotted where the faster way makes exactly the same edit.
+`b` then `cw` is `ciw` only from inside a word, `x` then `i` is `r` only away
+from the end of a line, and `3dd` is offered only with three lines to delete
+(`dd..` always is), so the coach notes where the cursor was as you pressed
+those keys. A selection is never mistaken for an operator: `viwy` then `$` is
+not `y$`.
 
 Turn one off for good with `rules = { ["mash-jk"] = false }`, or with x in
 :VimNinja habits.
+
+:VimNinja habits shows the last 7 days. Once VimNinja has watched you edit for
+two weeks, each habit also shows how it compares with the 7 days before (and
+:VimNinja has a Trend line). Counts are compared per day you edited, so a week
+away from Neovim doesn't look like progress, and a habit you've dropped stays
+on the list as "gone ✓".
 
 ==============================================================================
 5. Options                                                  *vimninja-options*
@@ -183,19 +214,22 @@ vimninja.com only when you connect, disconnect, add a command to your review,
 or finish a practice round, and sends only those commands and how each went
 (your review's cards). Never a file, never what you type.
 
-What you type stays in memory for a few seconds and is never written. Saved
+What you type stays in memory for a few seconds and is never written. To know
+whether `b` started inside a word or `x` was on a line's last character, the
+coach looks at the characters beside the cursor as you press those keys and
+keeps only the answer. Saved
 in stdpath("state")/vimninja/state.json: how often each habit was seen per
-day (two months), your choices per tip, the last tip as shown (like
-"7j  or  }"), and your practice: the review's cards, the lessons you've done
-and your golf scores. Typed text appears in no tip: the change in a `use-dot`
-tip reads `A…<Esc>`.
+day and which days you edited (two months), your choices per tip, the last
+tip as shown (like "7j  or  }"), and your practice: the review's cards, the
+lessons you've done and your golf scores. Typed text appears in no tip: the
+change in a `use-dot` tip reads `A…<Esc>`.
 
 ==============================================================================
 8. With other plugins                                        *vimninja-plugins*
 
-hardtime.nvim  When it is running, it hints at (or blocks) arrows, repeated
-               h j k l, $a, ^i, c$, d$ and li itself. VimNinja then counts
-               those for :VimNinja habits and leaves the tip to hardtime.
+hardtime.nvim  When it is running, it hints at (or blocks) some of the same
+               habits itself. VimNinja then counts those for :VimNinja
+               habits and leaves the tip to hardtime.
 which-key      Its triggers and the keys it plays back are counted once.
 flash.nvim     s and S are flash's: their search keys are not habits, and
                no tip suggests them. f t F T ; , still count as Vim's.

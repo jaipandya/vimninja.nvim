@@ -80,7 +80,7 @@ To pass options without lazy.nvim's `opts`, set `vim.g.vimninja_autostart = fals
 
 ### Spots slow habits while you edit
 
-Fifteen habits, each with the faster way and a free lesson that teaches it. A tip waits until you pause, shows for
+Twenty-six habits, each with the faster way and a free page that teaches it. A tip waits until you pause, shows for
 eight seconds without taking focus, and goes through your notification plugin (snacks, noice, nvim-notify) if you
 have one.
 
@@ -88,18 +88,32 @@ have one.
 |---|---|
 | `j` or `k` five times or more | `8j`, or `}` `{` |
 | `h` or `l` four times or more | `w` `e` `b`, `f{char}` |
+| `w` or `b` five times or more | `5w`, or `f{char}` |
 | `x` three times or more | `dw` `de` `dt{char}` |
+| `dd` three times or more | `3dd`, or `dd..` |
 | Backspace four times | `Ctrl-w`, or `ciw` |
 | `$` then `a` · `^` then `i` | `A` · `I` |
 | `c$` · `d$` | `C` · `D` |
-| `k` then `o` · `dd` then `o` | `O` · `cc` |
-| `cl` | `s` |
+| `y$` | `Y` |
+| `k` then `o` · `j` then `O` · `dd` then `o` | `O` · `o` · `cc` |
+| `A` then Enter | `o` |
+| `f(` then `h` · `t(` then `l` | `t(` · `f(` |
+| `cl` · one character swapped with `s` or `x` then `i` | `s` · `r` |
+| `d`, a motion, then `i`: `dt(i` `di"i` `Da` | `ct(` `ci"` `C` |
+| `b` inside a word, then `cw` or `de` | `ciw` · `diw` |
 | Select a word, then `d` `c` `y` | `diw` `ciw` `yiw` |
+| `vt(d` · `vi(y` · `Vjjd` · `VGd` | `dt(` · `yi(` · `d2j` · `dG` |
 | The same change, again | `.` |
 | Arrow keys, three in a row · `Esc`, step right, `i` | `h` `j` `k` `l` · `a` |
 
-It never suggests a key your config uses for something else: with flash.nvim, `s` jumps, so `cl → s` is never
-shown. `:VimNinja habits` lists what it saw this week, most often first.
+A habit counts only where the faster way makes exactly the same edit: `b` then `cw` is `ciw` only from inside a
+word, and `x` then `i` is `r` only away from the end of a line, so VimNinja notes where the cursor was as you pressed
+those keys. It never suggests a key your config uses for something else: with flash.nvim, `s` jumps, so `cl → s` is
+never shown.
+
+`:VimNinja habits` lists what it saw this week, most often first. After two weeks, each habit also shows how it
+compares with the week before (`↓ 40%`, or `gone ✓` for a habit you've dropped), counted per day you edited,
+so a week away doesn't look like progress.
 
 ### Lets you practise in your own Neovim
 
@@ -187,7 +201,9 @@ Macros, `.`, mappings, pasted text, file trees, pickers, terminals and the comma
 
 - **No network request** until you connect an account. A lesson link opens in your browser only when you press `o`.
 - **What you type is never stored.** It stays in memory for a few seconds. On disk is only how often each habit was
-  seen per day, your choices per tip, and your practice, in `stdpath("state")/vimninja/state.json`.
+  seen per day, which days you edited, your choices per tip, and your practice, in
+  `stdpath("state")/vimninja/state.json`. To know whether `b` started inside a word or `x` was on a line's last
+  character, it looks at the characters beside the cursor as you press those keys, and keeps only the answer.
 - **Connected, it sends only your practice:** the commands you add to your review and how each round went. Never a
   file, never what you type.
 

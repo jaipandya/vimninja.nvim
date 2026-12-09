@@ -116,11 +116,12 @@ function M.wrap(text, w)
 end
 
 --- A paragraph as lines of at most `w` columns (default 62), one space in from the border.
+---@param hl? string  its highlight
 ---@return vimninja.Line[]
-function M.para(text, w)
+function M.para(text, w, hl)
   local out = {}
   for _, l in ipairs(M.wrap(text, math.min(w or 62, vim.o.columns - 8))) do
-    out[#out + 1] = { { ' ' .. l } }
+    out[#out + 1] = { { ' ' .. l, hl } }
   end
   return out
 end
@@ -593,20 +594,41 @@ end
 --------------------------------------------------------------------------------
 -- :VimNinja habits
 
+local TREND_W = 9 -- the trend column: '↓ 100%', 'steady', 'gone ✓' and two spaces
+
+--- How a habit compares with the week before, for :VimNinja habits: text and its highlight, or nil.
+---@param now integer
+---@param before integer
+---@param w vimninja.Weeks
+---@return string|nil, string|nil
+function M.trend(now, before, w)
+  if not w.ready or now + before < 3 then return nil end
+  if before == 0 then return 'new', 'VimNinjaMuted' end
+  if now == 0 then return 'gone ✓', 'VimNinjaOk' end
+  local change = store.change(now, before, w) --[[@as integer]]
+  if change <= -15 then return ('↓ %d%%'):format(-change), 'VimNinjaOk' end
+  if change >= 15 then return ('↑ %d%%'):format(change), 'VimNinjaMuted' end
+  return 'steady', 'VimNinjaMuted'
+end
+
 function M.habits()
   local note = nil ---@type string|nil
   local function render()
-    local totals = store.totals(7)
+    local w = store.weeks()
+    local totals = w.now
     local list = {}
     for _, def in ipairs(tips.list) do
       local st = store.tip(def.id)
-      if (totals[def.id] or 0) > 0 or st.off or st.got_it then
-        list[#list + 1] = { def = def, n = totals[def.id] or 0, st = st }
+      local before = w.before[def.id] or 0
+      -- gone this week: worth seeing, once there's a week before to compare with
+      if (totals[def.id] or 0) > 0 or st.off or st.got_it or (w.ready and before >= 3) then
+        list[#list + 1] = { def = def, n = totals[def.id] or 0, before = before, st = st }
       end
     end
     table.sort(list, function(a, b)
       if (a.st.off and 1 or 0) ~= (b.st.off and 1 or 0) then return not a.st.off end
       if a.n ~= b.n then return a.n > b.n end
+      if a.before ~= b.before then return a.before > b.before end
       return a.def.id < b.def.id
     end)
     local lines = {
@@ -634,17 +656,48 @@ function M.habits()
         if not try then
           try, try_hl = 'lesson: ' .. it.def.page.title, 'VimNinjaMuted'
         end
-        lines[#lines + 1] = {
-          { (' %4s  '):format(it.n > 0 and (it.n .. '×') or ''), 'VimNinjaCount' },
+        local trend, trend_hl = nil, nil
+        if not it.st.off then
+          trend, trend_hl = M.trend(it.n, it.before, w)
+        end
+        -- padded by what shows, not bytes (× is two)
+        local count = it.n > 0 and (it.n .. '×') or ''
+        local row = { { ' ' .. string.rep(' ', 4 - width(count)) .. count .. '  ', 'VimNinjaCount' } }
+        if w.ready then
+          -- a column of its own beside the count, so a long suggestion never pushes it onto a second line
+          row[#row + 1] = { (trend or '') .. string.rep(' ', TREND_W - width(trend or '')), trend_hl }
+        end
+        vim.list_extend(row, {
           { it.def.habit .. string.rep(' ', wide - width(it.def.habit)), it.st.off and 'VimNinjaMuted' or nil },
           { '   ' },
           { try, it.st.off and 'VimNinjaMuted' or try_hl },
           { status ~= '' and ('   ' .. status) or '', 'VimNinjaMuted' },
-        }
+        })
+        lines[#lines + 1] = row
         panel.rows[#lines] = it.def
       end
     end
     lines[#lines + 1] = { { '' } }
+    if w.ready then
+      vim.list_extend(
+        lines,
+        M.para('↓ ↑ against the 7 days before, per day you edited. gone: not seen this week.', nil, 'VimNinjaMuted')
+      )
+      lines[#lines + 1] = { { '' } }
+    elseif w.ready_in and #list > 0 then
+      vim.list_extend(
+        lines,
+        M.para(
+          ('In %d %s, each habit shows how it compares with the week before.'):format(
+            w.ready_in,
+            w.ready_in == 1 and 'day' or 'days'
+          ),
+          nil,
+          'VimNinjaMuted'
+        )
+      )
+      lines[#lines + 1] = { { '' } }
+    end
     if note then
       vim.list_extend(lines, M.para(note))
       lines[#lines + 1] = { { '' } }
@@ -698,6 +751,24 @@ end
 
 --------------------------------------------------------------------------------
 -- :VimNinja
+
+--- All slow moves this week against the week before, per day you edited, for the home panel: a chunk, or nil.
+---@param w vimninja.Weeks
+---@return { [1]: string, [2]: string }|nil
+function M.week_trend(w)
+  if not w.ready then return nil end
+  local now, before = store.sum(w.now), store.sum(w.before)
+  if before < 5 then return nil end
+  if now == 0 then return { 'no slow moves this week ✓', 'VimNinjaOk' } end
+  local change = store.change(now, before, w) --[[@as integer]]
+  if change <= -10 then
+    return { ('↓ %d%% fewer slow moves a day than the week before'):format(-change), 'VimNinjaOk' }
+  end
+  if change >= 10 then
+    return { ('↑ %d%% more slow moves a day than the week before'):format(change), 'VimNinjaMuted' }
+  end
+  return { 'about as many slow moves a day as the week before', 'VimNinjaMuted' }
+end
 
 function M.home()
   local coach = require('vimninja.coach')
@@ -765,6 +836,8 @@ function M.home()
     else
       lines[#lines + 1] = { { ' This week   ', 'VimNinjaLabel' }, { 'nothing spotted yet', 'VimNinjaMuted' } }
     end
+    local trend = M.week_trend(store.weeks())
+    if trend then lines[#lines + 1] = { { ' Trend       ', 'VimNinjaLabel' }, trend } end
     local nxt = practice.next_lesson()
     if not nxt then
       lines[#lines + 1] =

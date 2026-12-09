@@ -216,6 +216,75 @@ t.it(':VimNinja habits lists what was seen, most often first', function()
   press('q')
 end)
 
+t.it(':VimNinja habits: each habit against the week before, once there are two weeks', function()
+  store.data.days, store.data.active = {}, {}
+  for _, n in ipairs({ 0, 1, 2, 8, 9, 13 }) do
+    store.data.active[store.day(n)] = true
+  end
+  store.data.days[store.day(1)] = { ['mash-jk'] = 3, ['dd-again'] = 4 }
+  store.data.days[store.day(9)] = { ['mash-jk'] = 9, ['mash-x'] = 6, ['dd-again'] = 4 }
+  ui.habits()
+  local s = text(vim.api.nvim_get_current_win())
+  -- 1 a day against 3 a day
+  t.truthy(s:find('↓ 67%', 1, true), s)
+  -- gone this week, still listed
+  t.truthy(s:find('x x x', 1, true) and s:find('gone ✓', 1, true), s)
+  -- 4 on 3 days against 4 on 3 days
+  t.truthy(s:find('steady', 1, true), s)
+  t.truthy(s:find('per day you edited', 1, true), s)
+  press('q')
+end)
+
+t.it(':VimNinja habits: until there are two weeks, it says when the comparison starts', function()
+  store.data.days, store.data.active = {}, {}
+  store.data.active[store.day(2)] = true
+  store.data.days[store.today()] = { ['mash-jk'] = 3 }
+  ui.habits()
+  local s = text(vim.api.nvim_get_current_win())
+  t.truthy(s:find('In 11 days, each habit shows how it compares with the week before.', 1, true), s)
+  t.eq(nil, s:find('↓', 1, true))
+  press('q')
+end)
+
+t.it(':VimNinja home: the trend line, only with two weeks to compare', function()
+  store.data.days, store.data.active = {}, {}
+  for _, n in ipairs({ 0, 1, 8, 9, 13 }) do
+    store.data.active[store.day(n)] = true
+  end
+  store.data.days[store.day(1)] = { ['mash-jk'] = 4 }
+  -- 2 a day (4 on 2 days) against 4 a day (12 on 3 days)
+  store.data.days[store.day(8)] = { ['mash-jk'] = 12 }
+  ui.home()
+  local s = text(vim.api.nvim_get_current_win())
+  t.truthy(s:find('↓ 50% fewer slow moves a day than the week before', 1, true), s)
+  press('q')
+  store.data.active = { [store.today()] = true }
+  ui.home()
+  t.eq(nil, text(vim.api.nvim_get_current_win()):find('Trend', 1, true))
+  press('q')
+end)
+
+t.it('week trend words: fewer, more, about the same, none, and not on too little', function()
+  local w = { ready = true, now_days = 2, before_days = 2, now = {}, before = {} }
+  local function say(now, before)
+    w.now, w.before = { a = now }, { a = before }
+    local c = ui.week_trend(w)
+    return c and c[1] or nil
+  end
+  t.eq('↓ 50% fewer slow moves a day than the week before', say(5, 10))
+  t.eq('↑ 50% more slow moves a day than the week before', say(15, 10))
+  t.eq('about as many slow moves a day as the week before', say(10, 10))
+  t.eq('no slow moves this week ✓', say(0, 10))
+  t.eq(nil, say(3, 4))
+  w.ready = false
+  t.eq(nil, say(5, 10))
+  -- habit by habit
+  w.ready = true
+  t.eq('new', ui.trend(3, 0, w))
+  t.eq(nil, ui.trend(1, 1, w))
+  t.eq('gone ✓', ui.trend(0, 3, w))
+end)
+
 t.it(':VimNinja habits when nothing has been seen', function()
   ui.habits()
   t.truthy(text(vim.api.nvim_get_current_win()):find('Nothing yet', 1, true))

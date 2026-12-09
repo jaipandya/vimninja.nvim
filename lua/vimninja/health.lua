@@ -78,8 +78,7 @@ function M.check()
   local tips = require('vimninja.tips')
   local hidden = {}
   for _, def in ipairs(tips.list) do
-    local sample = { key = 'j', count = 8, op = 'd', change = 'A…<Esc>', move = 'j' }
-    if not coach.try_text(def, sample) then hidden[#hidden + 1] = def.id end
+    if not coach.try_text(def, def.sample or {}) then hidden[#hidden + 1] = def.id end
   end
   if #hidden > 0 then
     h.info('Tips not shown because your keymaps use their keys for something else: ' .. table.concat(hidden, ', '))
@@ -93,13 +92,18 @@ function M.check()
 
   -- looked up, not required: requiring it would load a lazy-loaded plugin
   if coach.hardtime_active() then
-    local shared = {}
+    local shared, some = {}, {}
     for _, def in ipairs(tips.list) do
-      if def.hardtime then shared[#shared + 1] = def.id end
+      if def.defer == true then
+        shared[#shared + 1] = def.id
+      elseif def.defer == 'some' then
+        some[#some + 1] = def.id
+      end
     end
     h.info(
       'hardtime.nvim is running: it hints at '
         .. table.concat(shared, ', ')
+        .. (#some > 0 and (' and some forms of ' .. table.concat(some, ', ')) or '')
         .. ' itself, so VimNinja counts those (:VimNinja habits) and leaves the tip to it.'
     )
   elseif package.loaded['hardtime'] or #vim.api.nvim_get_runtime_file('lua/hardtime/init.lua', false) > 0 then

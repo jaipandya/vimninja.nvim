@@ -1,5 +1,6 @@
 -- What the coach remembers between sessions, in stdpath('state')/vimninja/state.json: how often each habit was seen
--- per day, and what the user said about each tip. Never anything typed, never a file name.
+-- per day, which days you edited with the coach watching, and what the user said about each tip. Never anything typed,
+-- never a file name.
 --
 -- Several Neovims share the file (tmux panes, a second window), so a save never just writes what this one holds: it
 -- reads the file, adds this session's new counts to it, keeps the newest choice per tip ("got it" in one pane holds in
@@ -20,6 +21,7 @@ local VERSION = 1
 ---@class vimninja.State
 ---@field v integer
 ---@field days table<string, table<string, integer>>
+---@field active table<string, boolean>  days the coach watched you edit (so a week away isn't counted as progress)
 ---@field tips table<string, vimninja.TipState>
 ---@field last_tip_at integer  os.time() of the last tip shown
 ---@field last? { id: string, try: string, at: integer, title: string }
@@ -36,7 +38,9 @@ local VERSION = 1
 
 local function empty_practice() return { cards = {}, lessons = {}, golf = {} } end
 
-local function empty() return { v = VERSION, days = {}, tips = {}, last_tip_at = 0, practice = empty_practice() } end
+local function empty()
+  return { v = VERSION, days = {}, active = {}, tips = {}, last_tip_at = 0, practice = empty_practice() }
+end
 
 local function clean_practice(p)
   p = type(p) == 'table' and p or {}
@@ -63,6 +67,14 @@ function M.today(t)
   return os.date('%Y-%m-%d', t or os.time()) --[[@as string]]
 end
 
+--- The day `n` days before today (0: today), by the calendar (a day with a clock change is still one day).
+---@param n integer
+---@param t? integer  now (os.time())
+function M.day(n, t)
+  local d = os.date('*t', t or os.time()) --[[@as osdate]]
+  return M.today(os.time({ year = d.year, month = d.month, day = d.day - n, hour = 12 }))
+end
+
 local function tbl(v) return type(v) == 'table' and v or {} end
 
 --- The file as it is now (an empty state when missing; a broken one is set aside).
@@ -84,6 +96,10 @@ local function read()
         end
       end
     end
+    local active = {}
+    for day, on in pairs(tbl(data.active)) do
+      if type(day) == 'string' and on == true then active[day] = true end
+    end
     local tips = {}
     for id, st in pairs(tbl(data.tips)) do
       if type(id) == 'string' and type(st) == 'table' then tips[id] = st end
@@ -91,6 +107,7 @@ local function read()
     return {
       v = VERSION,
       days = days,
+      active = active,
       tips = tips,
       last_tip_at = tonumber(data.last_tip_at) or 0,
       last = type(data.last) == 'table' and data.last or nil,
@@ -107,6 +124,9 @@ local function prune(data)
   local cutoff = M.today(os.time() - KEEP_DAYS * 86400)
   for day in pairs(data.days) do
     if day < cutoff then data.days[day] = nil end
+  end
+  for day in pairs(data.active or {}) do
+    if day < cutoff then data.active[day] = nil end
   end
 end
 
@@ -129,6 +149,10 @@ local function merge(base, mine)
     if st.shown and (not b.shown or st.shown > b.shown) then b.shown = st.shown end
     b.try = st.try or b.try
     base.tips[id] = b
+  end
+  base.active = base.active or {}
+  for day in pairs(mine.active or {}) do
+    base.active[day] = true
   end
   base.last_tip_at = math.max(base.last_tip_at or 0, mine.last_tip_at or 0)
   if mine.last and (not base.last or (mine.last.at or 0) > (base.last.at or 0)) then base.last = mine.last end
@@ -222,13 +246,22 @@ function M.count(id)
   M.save_soon()
 end
 
---- Times each habit was seen over the last `n` days (today included).
+--- The coach watched you edit today (once a day is enough).
+function M.mark_active()
+  local day = M.today()
+  M.data.active = M.data.active or {}
+  if M.data.active[day] then return end
+  M.data.active[day] = true
+  M.save_soon()
+end
+
+--- Times each habit was seen from `from` days ago to `to` days ago (0: today), both included.
 ---@return table<string, integer>
-function M.totals(n)
-  local cutoff = M.today(os.time() - (n - 1) * 86400)
+local function between(from, to)
+  local first, last = M.day(from), M.day(to)
   local out = {}
   for day, counts in pairs(M.data.days) do
-    if day >= cutoff then
+    if day >= first and day <= last then
       for id, c in pairs(counts) do
         out[id] = (out[id] or 0) + c
       end
@@ -236,5 +269,76 @@ function M.totals(n)
   end
   return out
 end
+
+--- Times each habit was seen over the last `n` days (today included).
+---@return table<string, integer>
+function M.totals(n) return between(n - 1, 0) end
+
+local function sum(t)
+  local n = 0
+  for _, c in pairs(t) do
+    n = n + c
+  end
+  return n
+end
+
+---@class vimninja.Weeks
+---@field ready boolean          two weeks to compare: the coach watched since before the earlier one, and you edited
+---                              on two days or more in each
+---@field ready_in? integer      days until there are two weeks (nil when there's no telling: no editing seen yet)
+---@field now table<string, integer>   each habit over the last 7 days
+---@field before table<string, integer> each habit over the 7 days before them
+---@field now_days integer       days you edited in the last 7
+---@field before_days integer    days you edited in the 7 before
+
+--- This week against the one before. Counts are compared per day you edited, so a week with fewer days at the
+--- keyboard doesn't look like progress.
+---@return vimninja.Weeks
+function M.weeks()
+  local active = M.data.active or {}
+  local first = nil
+  for day in pairs(active) do
+    if not first or day < first then first = day end
+  end
+  local function days_in(from, to)
+    local n, a, b = 0, M.day(from), M.day(to)
+    for day in pairs(active) do
+      if day >= a and day <= b then n = n + 1 end
+    end
+    return n
+  end
+  local w = {
+    now = between(6, 0),
+    before = between(13, 7),
+    now_days = days_in(6, 0),
+    before_days = days_in(13, 7),
+  }
+  local covered = first ~= nil and first <= M.day(13)
+  w.ready = covered and w.now_days >= 2 and w.before_days >= 2
+  if first and not covered then
+    -- days from the first watched day to the day it is 13 days back
+    for n = 0, 13 do
+      if M.day(13, os.time() + n * 86400) >= first then
+        w.ready_in = n
+        break
+      end
+    end
+  end
+  return w
+end
+
+--- How a count this week compares with the week before, per day you edited: a whole percent (negative: fewer), or
+--- nil when there's nothing to compare it with.
+---@param now integer
+---@param before integer
+---@param w vimninja.Weeks
+---@return integer|nil
+function M.change(now, before, w)
+  if not w.ready or before == 0 then return nil end
+  local rate_now, rate_before = now / w.now_days, before / w.before_days
+  return math.floor((rate_now / rate_before - 1) * 100 + 0.5)
+end
+
+M.sum = sum
 
 return M

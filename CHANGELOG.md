@@ -2,6 +2,25 @@
 
 All notable changes to VimNinja for Neovim. Versions follow [SemVer](https://semver.org).
 
+## 1.2.0 (2026-12-09)
+
+- Eleven new habits, each with a free page that teaches the faster way: `y$` (`Y`), `j` then `O` (`o`), `A` then
+  Enter (`o`), `f(` then a step back (`t(`), one character swapped with `s` or `x` then `i` (`r`), `dd` three times
+  (`dd..`, or `3dd`), `w` or `b` five times (`5w`, `f`), a delete followed by Insert mode (`dt(i` is `ct(`, `Da` is
+  `C`), `b` then `cw` from inside a word (`ciw`), and selecting before an operator (`vt(d` is `dt(`, `Vjjd` is `d2j`).
+- A habit counts only where the faster way makes exactly the same edit. VimNinja notes where the cursor was as you
+  pressed a key, so `x` then `i` on a line's last character isn't one, and `dd dd dd` on the last two lines gets
+  `dd..` (`3dd` would delete nothing there).
+- `:VimNinja habits` compares each habit with the week before, once it has watched you edit for two weeks: `↓ 40%`,
+  `steady`, or `gone ✓` for a habit you've dropped. Counts are per day you edited, so a week away doesn't look like
+  progress. `:VimNinja` shows the same for all of them on a new Trend line.
+- One stretch of keys is one habit: `Vjjjjjd` is a selection of lines, not also `j` pressed again and again.
+- Fixed: after Neovim's own `Y` (and `&`), the coach stopped reading the next keys for three seconds.
+- Fixed: in `di"`, `vi'` and other text objects after `i` or `a`, the quote was read as a register name and the key
+  after it was lost.
+- Fixed: `k` then `o` counted where `k` stayed on its line (the first line, or LazyVim's `gk` on a line that wraps),
+  where `O` isn't the same.
+
 ## 1.1.0 (2026-12-09)
 
 - Reminders follow your practice. On a plan day you get one only while you're practising: nothing done yet that
