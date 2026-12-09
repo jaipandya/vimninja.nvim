@@ -104,6 +104,15 @@ end
 
 function M.done_today() return practice().daily == store.today() end
 
+--- The last practice this plugin knows (ms): the latest card review. nil before any.
+function M.last_ms()
+  local last
+  for _, card in pairs(practice().cards) do
+    if type(card.last) == 'number' and (not last or card.last > last) then last = card.last end
+  end
+  return last
+end
+
 --- Grade each drill's commands by how the round went (the site's rule: at par is good, near it hard, far off again).
 local function grade(results)
   local per = {}

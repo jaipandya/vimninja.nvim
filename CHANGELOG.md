@@ -2,6 +2,15 @@
 
 All notable changes to VimNinja for Neovim. Versions follow [SemVer](https://semver.org).
 
+## 1.1.0 (2026-12-09)
+
+- Reminders follow your practice. On a plan day you get one only while you're practising: nothing done yet that
+  day, and the plan day before wasn't missed.
+- If you stop, they don't nag. They come back on the second plan day you miss, then 5, 12 and 30 days after you last
+  practised, then stay quiet until you practise again.
+- With an account connected and its comeback emails on, the emails take those days instead, so you're never
+  reminded twice.
+
 ## 1.0.2 (2026-11-28)
 
 - The result card says "1 key", not "1 keys".

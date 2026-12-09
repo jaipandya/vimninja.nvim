@@ -250,6 +250,20 @@ t.it('the statusline component and the once-a-day reminder', function()
   local said = {}
   local real = vim.notify
   vim.notify = function(m) said[#said + 1] = m end
+  -- only while you're practising: nothing before a first practice, or after a day off
+  store.data.practice.cards = {}
+  vn.remind()
+  t.eq(0, #said, 'no practice yet')
+  store.data.practice.cards =
+    { w = { stability = 1, difficulty = 5, due = 0, last = (os.time() - 3 * 86400) * 1000, lapses = 0, reps = 1 } }
+  vn.remind()
+  t.eq(0, #said, 'three days away: not a comeback day')
+  store.data.practice.cards.w.last = (os.time() - 2 * 86400) * 1000
+  store.data.email_reminders = true
+  vn.remind()
+  t.eq(0, #said, 'a comeback day, but the emails have it')
+  store.data.email_reminders = nil
+  store.data.practice.cards.w.last = (os.time() - 86400) * 1000
   vn.remind()
   vn.remind()
   vim.notify = real

@@ -29,6 +29,9 @@ function M.post(path, body, token, cb)
     'content-type: application/json',
     '-H',
     'x-vimninja-client: neovim',
+    -- this build's reminder follows the device rule (init.lua M.remind)
+    '-H',
+    'x-vimninja-remind: 1',
     '--data-binary',
     '@-',
     '-w',

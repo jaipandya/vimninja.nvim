@@ -25,6 +25,7 @@ local VERSION = 1
 ---@field last? { id: string, try: string, at: integer, title: string }
 ---@field welcomed? boolean    the first tip came with its explanation
 ---@field reminded? string     the day of the last "today's review is waiting" notice
+---@field email_reminders? boolean  the account's comeback emails are on (from sync): comeback days are theirs
 ---@field practice vimninja.Practice
 
 ---@class vimninja.Practice

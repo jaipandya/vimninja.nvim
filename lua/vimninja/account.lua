@@ -204,8 +204,14 @@ end
 function M.push_cards(cards, cb)
   local a = M.get()
   if not a or not next(cards) then return cb and cb(false) end
-  net.post('sync', { cards = cards }, a.token, function(status)
+  net.post('sync', { cards = cards }, a.token, function(status, data)
     if status == 401 then M.forget() end
+    -- whether the account has the comeback emails on: the start-up line then leaves those days to them
+    if status == 200 and type(data) == 'table' and data.emailReminders ~= nil then
+      local store = require('vimninja.store')
+      store.data.email_reminders = data.emailReminders == true
+      store.save_soon()
+    end
     if cb then cb(status == 200) end
   end)
 end

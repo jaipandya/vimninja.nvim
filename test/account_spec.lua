@@ -81,6 +81,14 @@ t.it('connect end to end: code, approval on the site, claim; the token kept for 
     vim.json.encode({ email = email, password = 'burrito-nvim-42', name = 'Neovim Tester' }),
   })
   t.eq(200, code, 'sign up')
+  -- a password account signs in from the link that confirms its address: the local site's outbox has it
+  local _, kept = curl({ site .. '/api/dev/outbox?to=' .. email })
+  local link
+  for _, m in ipairs(vim.json.decode(kept)) do
+    if m.kind == 'verify' then link = m.url end
+  end
+  t.truthy(link, 'a confirm link')
+  t.eq(302, (curl({ link })), 'confirm')
   local c = account.connect(function() end)
   vim.wait(10000, function() return c.state ~= 'starting' end)
   t.eq('waiting', c.state, c.message)
