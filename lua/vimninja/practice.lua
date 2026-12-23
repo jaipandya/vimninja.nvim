@@ -231,7 +231,7 @@ function M.today()
       end
       if any and #results == #round.goals then practice().daily = store.today() end
       store.save()
-      local footer = 'Each command comes back just as you’d start to forget it.'
+      local footer = 'Each command comes back when it’s due for review.'
       local account = require('vimninja.account')
       if account.get() and next(changed) then
         footer = footer .. ' Your review on vimninja.com has these results too.'

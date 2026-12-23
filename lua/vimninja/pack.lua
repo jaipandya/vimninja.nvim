@@ -51,15 +51,22 @@ end
 --- Today's number, counted from a day (UTC midnight, ms), as the site counts golf days.
 function M.day_number(launch_ms, now) return math.floor(((now or os.time()) * 1000 - launch_ms) / 86400000) end
 
---- The site's hole of the day: the same one on vimninja.com, the same number.
+--- The site's hole of the day: the same one on vimninja.com, the same number. The holes come in seasons: from its first
+--- UTC midnight, a season's holes come round one a day, in its order.
 ---@return table|nil hole, integer number, boolean missing  (missing: today's hole plays differently in Neovim)
 function M.golf_today(now)
   local d = M.get()
   if not d then return nil, 0, false end
+  local ms = (now or os.time()) * 1000
   local day = M.day_number(d.golfLaunch, now)
-  local n = ((day % d.golfCount) + d.golfCount) % d.golfCount
+  local season = d.golfSeasons[1]
+  for _, s in ipairs(d.golfSeasons) do
+    if ms >= s.from then season = s end
+  end
+  local count = #season.holes
+  local id = season.holes[math.floor((ms - season.from) / 86400000) % count + 1]
   for _, h in ipairs(d.golf) do
-    if h.n == n then return h, day + 1, false end
+    if h.id == id then return h, day + 1, false end
   end
   return nil, day + 1, true
 end

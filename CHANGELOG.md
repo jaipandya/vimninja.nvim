@@ -2,6 +2,14 @@
 
 All notable changes to VimNinja for Neovim. Versions follow [SemVer](https://semver.org).
 
+## 1.3.0 (2026-12-23)
+
+- `:VimNinja golf` has 15 new holes, 75 in all. Each new one can be played several ways: a macro, a block, `:s`.
+- Par is tighter on 27 of the old holes: it's now the shortest solution we know in plain Vim, checked in Neovim. A
+  score that was under par may be at par, or over it.
+- From 26 December (UTC), the day's hole is always one with a par of five keys or more, so there's room to golf. It's
+  still the same hole as on vimninja.com. An older version of the plugin shows a different one from that day.
+
 ## 1.2.0 (2026-12-09)
 
 - Eleven new habits, each with a free page that teaches the faster way: `y$` (`Y`), `j` then `O` (`o`), `A` then

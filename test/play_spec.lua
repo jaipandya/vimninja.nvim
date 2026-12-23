@@ -183,12 +183,24 @@ t.it('the pack loads, and every free lesson in it plays from its first goal', fu
   end
 end)
 
-t.it('today’s golf hole is the site’s (same day count and order)', function()
+t.it('today’s golf hole is the site’s (same day count and seasons)', function()
   local d = pack.get()
-  -- 2026-10-01 is the launch: hole 0, number 1
+  -- 2026-10-01 is the launch: the first season's first hole, number 1
   local hole, number = pack.golf_today(d.golfLaunch / 1000 + 3600)
   t.eq(1, number)
-  t.eq(0, hole.n)
+  t.eq('warm-up', hole.id)
+  -- day 61 comes round to the first hole again
+  hole, number = pack.golf_today(d.golfLaunch / 1000 + 60 * 86400 + 3600)
+  t.eq(61, number)
+  t.eq('warm-up', hole.id)
+  -- a later season starts with its own first hole, and the number runs on
+  local s = d.golfSeasons[#d.golfSeasons]
+  local _, before = pack.golf_today(s.from / 1000 - 3600)
+  hole, number = pack.golf_today(s.from / 1000 + 3600)
+  t.eq(before + 1, number)
+  t.eq(s.holes[1], hole.id)
+  hole = pack.golf_today(s.from / 1000 + #s.holes * 86400 + 3600)
+  t.eq(s.holes[1], hole.id)
 end)
 
 t.it('the Daily 5 with nothing learned yet: a first round on words, find and insert', function()
